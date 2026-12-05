@@ -13,7 +13,6 @@ import java.math.BigInteger;
 import java.util.Map;
 import java.util.UUID;
 import jp.main.taikun.insaneae.cell.storage.CellContentStore;
-import jp.main.taikun.insaneae.integration.AddonIntegrations;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -41,6 +40,8 @@ public class InsaneMeCellInventory implements StorageCell {
     private final CellContentStore store;
     @Nullable
     private CellContentStore.BigEntry entry;
+    /** 中身の総数。出し入れのたびに全部を足し直さずに済むよう、差分で持つ。 */
+    private BigInteger total = BigInteger.ZERO;
 
     public InsaneMeCellInventory(ItemStack stack, @Nullable ISaveProvider host) {
         this.stack = stack;
@@ -48,6 +49,12 @@ public class InsaneMeCellInventory implements StorageCell {
         this.store = CellContentStore.get();
         UUID id = InsaneMeCellData.id(stack);
         this.entry = store != null && id != null ? store.getBig(id) : null;
+        if (entry != null) {
+            // 要約を持たない前の版のセルにも、ドライブに挿した時点でツールチップを出す
+            InsaneMeCellSummary summary = InsaneMeCellSummary.of(entry.amounts());
+            total = summary.total();
+            InsaneMeCellData.setSummary(stack, summary);
+        }
     }
 
     @Override
@@ -61,7 +68,9 @@ public class InsaneMeCellInventory implements StorageCell {
                 entry = store.createBig(id, stack.getItem());
                 InsaneMeCellData.setId(stack, id);
             }
-            entry.amounts().merge(what, BigInteger.valueOf(amount), BigInteger::add);
+            BigInteger added = BigInteger.valueOf(amount);
+            entry.amounts().merge(what, added, BigInteger::add);
+            total = total.add(added);
             changed();
         }
         return amount;
@@ -85,6 +94,7 @@ public class InsaneMeCellInventory implements StorageCell {
             } else {
                 amounts.put(what, left);
             }
+            total = total.subtract(take);
             if (amounts.isEmpty()) {
                 forget();
             }
@@ -95,16 +105,14 @@ public class InsaneMeCellInventory implements StorageCell {
 
     /**
      * 中身の入ったセルは入れさせない。AE2のセルと同じ決まりで、入れ子にすると
-     * 中のセルごと復元できなくなる。放射性の化学物質のように専用セルの領分のものも弾く。
+     * 中のセルごと復元できなくなる。
      */
     private static boolean accepts(AEKey what) {
         if (what instanceof AEItemKey itemKey) {
             StorageCell inner = StorageCells.getCellInventory(itemKey.toStack(), null);
-            if (inner != null && !inner.canFitInsideCell()) {
-                return false;
-            }
+            return inner == null || inner.canFitInsideCell();
         }
-        return AddonIntegrations.active().stream().noneMatch(addon -> addon.rejectsInStorage(what));
+        return true;
     }
 
     /** 空になったら保存データからもアイテムからも消す。UUIDが残ると新品と重ならない。 */
@@ -115,9 +123,13 @@ public class InsaneMeCellInventory implements StorageCell {
         }
         InsaneMeCellData.clearId(stack);
         entry = null;
+        total = BigInteger.ZERO;
     }
 
     private void changed() {
+        if (entry != null) {
+            InsaneMeCellData.setSummary(stack, new InsaneMeCellSummary(entry.amounts().size(), total));
+        }
         if (store != null) {
             store.setDirty();
         }

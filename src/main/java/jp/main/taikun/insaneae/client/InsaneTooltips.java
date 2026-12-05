@@ -1,9 +1,13 @@
 package jp.main.taikun.insaneae.client;
 
+import jp.main.taikun.insaneae.cell.InsaneMeCellData;
+import jp.main.taikun.insaneae.cell.InsaneMeCellItem;
+import jp.main.taikun.insaneae.cell.InsaneMeCellSummary;
 import jp.main.taikun.insaneae.energy.SolarPanelTier;
 import jp.main.taikun.insaneae.integration.aco.AcoBigIntegerLimitBridge;
 import jp.main.taikun.insaneae.registries.ModBlocks;
 import jp.main.taikun.insaneae.registries.ModParts;
+import jp.main.taikun.insaneae.util.ShortAmount;
 import jp.main.taikun.insaneae.util.StatTooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
@@ -62,6 +66,7 @@ public final class InsaneTooltips {
     //? if >=1.21 {
     private static final String CELL_ID = "insaneae.tooltip.cell_id";
     //?}
+    private static final String BIG_CELL_CONTENTS = "insaneae.tooltip.big_cell_contents";
     private static final String BIG_INTEGER_CPU_CAPACITY =
             "block.insaneae.big_integer_cpu.capacity";
 
@@ -82,19 +87,26 @@ public final class InsaneTooltips {
 
     private static void onTooltip(ItemTooltipEvent event) {
         Item item = event.getItemStack().getItem();
-        // 中身を失ったセルを /insaneae cells recoverで作り直すときに要る。普段は邪魔なので詳細表示のときだけ
+        boolean bigCell = item instanceof InsaneMeCellItem;
+        Description description = descriptionFor(item);
+        if (description != null) {
+            StatTooltip.add(event.getToolTip(), Component.translatable(description.key(), description.args()));
+        }
+        InsaneMeCellSummary summary = bigCell ? InsaneMeCellData.summary(event.getItemStack()) : null;
+        if (summary != null) {
+            StatTooltip.add(event.getToolTip(), Component.translatable(BIG_CELL_CONTENTS,
+                    String.format(Locale.ROOT, "%,d", summary.types()), ShortAmount.format(summary.total())));
+        }
+        // 中身を失ったセルを /insaneae cells recoverで作り直すときに要る。普段は邪魔なので詳細表示のときだけ。
+        // 超次元MEセルはAE2のツールチップに中身が出ず、UUIDでしか中身を辿れないので、いつも出す
         //? if >=1.21 {
         UUID cellId = event.getItemStack().get(ModDataComponents.CELL_ID.get());
         //?} else {
         /*UUID cellId = CellNbt.id(event.getItemStack());
         *///?}
-        if (cellId != null && event.getFlags().isAdvanced()) {
+        if (cellId != null && (bigCell || event.getFlags().isAdvanced())) {
             event.getToolTip().add(Component.translatable(CELL_ID, cellId.toString())
                     .withStyle(ChatFormatting.DARK_GRAY));
-        }
-        Description description = descriptionFor(item);
-        if (description != null) {
-            StatTooltip.add(event.getToolTip(), Component.translatable(description.key(), description.args()));
         }
 
         // BigIntegerクラフトストレージだけは、ACO側の計算・保存上限をカタログ容量として表示する

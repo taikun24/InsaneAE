@@ -9,6 +9,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.UuidArgument;
 import jp.main.taikun.insaneae.cell.InsaneMeCellData;
+import jp.main.taikun.insaneae.cell.InsaneMeCellSummary;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -140,7 +141,7 @@ public final class CellCommands {
         return 1;
     }
 
-    /** 超次元MEセルはUUIDだけで中身が引けるので、要約は付けない。 */
+    /** 超次元MEセルはUUIDだけで中身が引ける。要約はツールチップ用。 */
     private static int recoverBig(CommandSourceStack source, ServerPlayer player, UUID id,
                                   CellContentStore.BigEntry entry) {
         Item item = BuiltInRegistries.ITEM.get(entry.item());
@@ -151,6 +152,7 @@ public final class CellCommands {
         }
         ItemStack stack = new ItemStack(item);
         InsaneMeCellData.setId(stack, id);
+        InsaneMeCellData.setSummary(stack, InsaneMeCellSummary.of(entry.amounts()));
         if (!player.getInventory().add(stack)) {
             player.drop(stack, false);
         }

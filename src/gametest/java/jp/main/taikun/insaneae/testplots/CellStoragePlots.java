@@ -11,6 +11,7 @@ import appeng.server.testplots.TestPlot;
 import appeng.server.testworld.PlotBuilder;
 import appeng.server.testworld.PlotTestHelper;
 import jp.main.taikun.insaneae.cell.InsaneMeCellData;
+import jp.main.taikun.insaneae.cell.InsaneMeCellSummary;
 import jp.main.taikun.insaneae.cell.storage.CellContentStore;
 import jp.main.taikun.insaneae.crafting.InsaneCraftingUnitType;
 import jp.main.taikun.insaneae.integration.ae2things.AE2ThingsIntegration;
@@ -183,12 +184,16 @@ public final class CellStoragePlots {
             BigInteger twice = BigInteger.valueOf(Long.MAX_VALUE).shiftLeft(1);
             helper.check(entry != null && twice.equals(entry.amounts().get(COBBLE)),
                     "保存データの量が違う: " + entry);
+            helper.check(new InsaneMeCellSummary(1, twice).equals(InsaneMeCellData.summary(cell)),
+                    "ツールチップ用の要約が違う: " + InsaneMeCellData.summary(cell));
 
             StorageCell reopened = inventory(helper, cell);
             helper.check(reopened.getAvailableStacks().get(COBBLE) == Long.MAX_VALUE,
                     "AE2 へ見せる量が long の天井で止まらない");
             reopened.extract(COBBLE, Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
             helper.check(id.equals(InsaneMeCellData.id(cell)), "まだ中身があるのに UUID が外れた");
+            helper.check(BigInteger.valueOf(Long.MAX_VALUE).equals(InsaneMeCellData.summary(cell).total()),
+                    "取り出した分が要約の総数から引かれない: " + InsaneMeCellData.summary(cell));
             reopened.extract(COBBLE, Long.MAX_VALUE, Actionable.MODULATE, IActionSource.empty());
             helper.check(InsaneMeCellData.id(cell) == null, "空にしても UUID が残る");
             helper.check(store(helper).getBig(id) == null, "空にしても保存データが残る");

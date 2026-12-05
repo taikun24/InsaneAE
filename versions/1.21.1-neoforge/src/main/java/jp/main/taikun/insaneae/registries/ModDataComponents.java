@@ -1,6 +1,7 @@
 package jp.main.taikun.insaneae.registries;
 
 import jp.main.taikun.insaneae.InsaneAE;
+import jp.main.taikun.insaneae.cell.InsaneMeCellSummary;
 import jp.main.taikun.insaneae.cell.storage.CellSummary;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
@@ -30,6 +31,13 @@ public final class ModDataComponents {
             COMPONENTS.register("cell_summary", () -> DataComponentType.<CellSummary>builder()
                     .persistent(CellSummary.CODEC)
                     .networkSynchronized(CellSummary.STREAM_CODEC)
+                    .build());
+
+    /** 超次元MEセルの種類数と総数。総数がlongに収まらないので {@link #CELL_SUMMARY} とは別。 */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<InsaneMeCellSummary>> BIG_CELL_SUMMARY =
+            COMPONENTS.register("big_cell_summary", () -> DataComponentType.<InsaneMeCellSummary>builder()
+                    .persistent(InsaneMeCellSummary.CODEC)
+                    .networkSynchronized(InsaneMeCellSummary.STREAM_CODEC)
                     .build());
 
     private ModDataComponents() {

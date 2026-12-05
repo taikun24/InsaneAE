@@ -137,6 +137,7 @@
   "gui.insaneae.quantum_cpu.accelerator_units": "協調処理ユニットを入れる枠",
   "gui.insaneae.quantum_cpu.crafting_units": "クラフトストレージを入れる枠",
   "insaneae.tooltip.cell_id": "セルの UUID: %s",
+  "insaneae.tooltip.big_cell_contents": "格納種類数|%s\n格納総数|%s",
   "commands.insaneae.cells.unavailable": "今はセルの保存データを読めません。",
   "commands.insaneae.cells.list.header": "このワールドに保存されているセル: %s 個 (%s/%s ページ)",
   "commands.insaneae.cells.list.click": "クリックで復旧コマンドを入力欄に入れます",

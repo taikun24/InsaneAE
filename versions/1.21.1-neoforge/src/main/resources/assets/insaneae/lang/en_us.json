@@ -137,6 +137,7 @@
   "gui.insaneae.quantum_cpu.accelerator_units": "Slots for co-processing units.",
   "gui.insaneae.quantum_cpu.crafting_units": "Slots for crafting storage.",
   "insaneae.tooltip.cell_id": "Cell UUID: %s",
+  "insaneae.tooltip.big_cell_contents": "Stored types|%s\nTotal stored|%s",
   "commands.insaneae.cells.unavailable": "Cell storage is not available right now.",
   "commands.insaneae.cells.list.header": "%s cells stored in this world (page %s/%s):",
   "commands.insaneae.cells.list.click": "Click to fill in the recover command",
