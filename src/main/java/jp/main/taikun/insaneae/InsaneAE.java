@@ -170,6 +170,8 @@ public class InsaneAE {
         event.enqueueWork(
                 OptionalAcoBigIntegerIntegration
                         ::registerBigIntegerPlanConsumer);
+        // ACO 3.x (API v5) へBigInteger CPUの正確な容量を登録する
+        event.enqueueWork(jp.main.taikun.insaneae.integration.aco.InsaneAeV5Bootstrap::initialize);
         //? if <1.21 {
         /*if (Boolean.getBoolean("appeng.tests")) {
             // プロットは配布jarに入らない別のソースセットにあるので、クラス名で呼ぶ

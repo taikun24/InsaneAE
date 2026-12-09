@@ -24,6 +24,7 @@ import jp.main.taikun.insaneae.quantum.QuantumCpuLogic;
 public final class AcoBigIntegerPlanBridge {
     private static final AtomicReference<Methods> METHODS = new AtomicReference<>();
     private static final Methods UNAVAILABLE = new Methods(null, null, null, null);
+    private static final AtomicReference<Methods> V5_METHODS = new AtomicReference<>();
 
     private AcoBigIntegerPlanBridge() {
     }
@@ -32,6 +33,10 @@ public final class AcoBigIntegerPlanBridge {
     public static Optional<Plan> inspect(ICraftingPlan plan) {
         if (plan == null) {
             return Optional.empty();
+        }
+        // ACO 3.x は公開API v5のAcoPlanViewで計画を見せる
+        if (AcoV5Bridge.isAvailable()) {
+            return inspectV5(plan);
         }
         Methods methods = methods();
         if (methods.inspectPlan() == null) {
@@ -42,16 +47,51 @@ public final class AcoBigIntegerPlanBridge {
             if (!(optional instanceof Optional<?> result) || result.isEmpty()) {
                 return Optional.empty();
             }
-            Object view = result.get();
-            BigInteger exactBytes = (BigInteger) methods.exactBytes().invoke(view);
-            @SuppressWarnings("unchecked")
-            Map<IPatternDetails, BigInteger> patternTimes =
-                    (Map<IPatternDetails, BigInteger>) methods.patternTimes().invoke(view);
-            boolean simulation = (boolean) methods.simulation().invoke(view);
-            return Optional.of(new Plan(exactBytes, simulation, Map.copyOf(patternTimes)));
+            return read(methods, result.get());
         } catch (IllegalAccessException | InvocationTargetException | RuntimeException failure) {
             return Optional.empty();
         }
+    }
+
+    private static Optional<Plan> inspectV5(ICraftingPlan plan) {
+        Object view = AcoV5Bridge.inspectPlanRaw(plan).orElse(null);
+        if (view == null) {
+            return Optional.empty();
+        }
+        Methods methods = V5_METHODS.get();
+        if (methods == null) {
+            try {
+                Class<?> viewType = Class.forName(AcoClassNames.ACO_V5_PLAN_VIEW, false,
+                        AcoBigIntegerPlanBridge.class.getClassLoader());
+                methods = new Methods(
+                        null,
+                        viewType.getMethod("exactBytes"),
+                        viewType.getMethod("patternTimes"),
+                        viewType.getMethod("simulation"));
+            } catch (ReflectiveOperationException | LinkageError failure) {
+                methods = UNAVAILABLE;
+            }
+            V5_METHODS.compareAndSet(null, methods);
+            methods = V5_METHODS.get();
+        }
+        if (methods.exactBytes() == null) {
+            return Optional.empty();
+        }
+        try {
+            return read(methods, view);
+        } catch (IllegalAccessException | InvocationTargetException | RuntimeException failure) {
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<Plan> read(Methods methods, Object view)
+            throws IllegalAccessException, InvocationTargetException {
+        BigInteger exactBytes = (BigInteger) methods.exactBytes().invoke(view);
+        @SuppressWarnings("unchecked")
+        Map<IPatternDetails, BigInteger> patternTimes =
+                (Map<IPatternDetails, BigInteger>) methods.patternTimes().invoke(view);
+        boolean simulation = (boolean) methods.simulation().invoke(view);
+        return Optional.of(new Plan(exactBytes, simulation, Map.copyOf(patternTimes)));
     }
 
     /**
