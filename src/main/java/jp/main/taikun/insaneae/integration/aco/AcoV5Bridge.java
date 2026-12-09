@@ -1,27 +1,31 @@
 package jp.main.taikun.insaneae.integration.aco;
 
-import com.mojang.logging.LogUtils;
 import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.util.Optional;
 import java.util.function.Function;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * ACO 3.x の公開API v5 ({@link AcoClassNames#ACO_V5_API}) を反射だけで引く。
  *
  * <p>ACOへコンパイル依存しない。v5が無い環境 (ACO未導入・ACO 1.x/2.x) では
  * {@link #isAvailable()} がfalseになり、呼び出し側は従来の経路へ戻る。
- * クラスが無ければModListにも触らないので、単体テストからも安全に呼べる。</p>
+ * クラスが無ければModListにもログにも触らないので、単体テストからも安全に呼べる。</p>
  */
 public final class AcoV5Bridge {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MIN_API_VERSION = 5;
 
     private static volatile Handle cached;
 
     private AcoV5Bridge() {
+    }
+
+    // マイクラ本体のクラス (LogUtils) は単体テストのクラスパスに無い版があるので、slf4j を直接使う。
+    private static Logger logger() {
+        return LoggerFactory.getLogger("InsaneAE");
     }
 
     public static boolean isAvailable() {
@@ -68,22 +72,6 @@ public final class AcoV5Bridge {
         }
     }
 
-    public static Optional<Object> inspectPlanRaw(final Object craftingPlan) {
-        final Handle h = handle();
-        if (h == null || craftingPlan == null) {
-            return Optional.empty();
-        }
-        try {
-            final Object raw = h.inspectPlan().invoke(null, craftingPlan);
-            if (raw instanceof Optional<?> opt && opt.isPresent()) {
-                return Optional.of(opt.get());
-            }
-            return Optional.empty();
-        } catch (final ReflectiveOperationException | RuntimeException failure) {
-            return Optional.empty();
-        }
-    }
-
     public static Optional<Object> createOutputLedgerRaw() {
         final Handle h = handle();
         if (h == null || !isUnifiedEngineActive()) {
@@ -105,7 +93,7 @@ public final class AcoV5Bridge {
             h.registerCapacityProvider().invoke(null, provider);
             return true;
         } catch (final ReflectiveOperationException | RuntimeException failure) {
-            LOGGER.warn("InsaneAE: failed to register IBigCraftingCapacity with ACO v5", failure);
+            logger().warn("InsaneAE: failed to register IBigCraftingCapacity with ACO v5", failure);
             return false;
         }
     }
@@ -127,34 +115,36 @@ public final class AcoV5Bridge {
     private static Handle resolve() {
         try {
             final ClassLoader loader = AcoV5Bridge.class.getClassLoader();
-            final Class<?> api = Class.forName(AcoClassNames.ACO_V5_API, false, loader);
-            final int version = api.getField("API_VERSION").getInt(null);
-            if (version < MIN_API_VERSION) {
-                LOGGER.info("InsaneAE: ACO API v{} is older than v{}; keeping local fallback", version, MIN_API_VERSION);
-                return Handle.UNAVAILABLE;
-            }
-            return new Handle(
-                    true,
-                    api.getMethod("isEnabled"),
-                    api.getMethod("ownsExactCalculation"),
-                    api.getMethod("maximumSupportedAmount"),
-                    api.getMethod("inspectPlan", Object.class),
-                    api.getMethod("createOutputLedger"),
-                    api.getMethod("registerCapacityProvider", Function.class));
+            return bind(Class.forName(AcoClassNames.ACO_V5_API, false, loader));
         } catch (final ReflectiveOperationException | LinkageError | RuntimeException unavailable) {
-            LOGGER.debug("InsaneAE: ACO API v5 unavailable; using local implementation");
+            // ACO未導入・ACO 1.x/2.x。ログ基盤に触らずに従来経路へ戻る
             return Handle.UNAVAILABLE;
         }
     }
 
-    private record Handle(
+    /** v5 の窓口クラスからメソッドを引く。版が足りなければ使えない扱いにする (単体テスト用に分けてある)。 */
+    static Handle bind(final Class<?> api) throws ReflectiveOperationException {
+        final int version = api.getField("API_VERSION").getInt(null);
+        if (version < MIN_API_VERSION) {
+            logger().info("InsaneAE: ACO API v{} is older than v{}; keeping local fallback", version, MIN_API_VERSION);
+            return Handle.UNAVAILABLE;
+        }
+        return new Handle(
+                true,
+                api.getMethod("isEnabled"),
+                api.getMethod("ownsExactCalculation"),
+                api.getMethod("maximumSupportedAmount"),
+                api.getMethod("createOutputLedger"),
+                api.getMethod("registerCapacityProvider", Function.class));
+    }
+
+    record Handle(
             boolean available,
             Method isEnabled,
             Method ownsExactCalculation,
             Method maximumSupportedAmount,
-            Method inspectPlan,
             Method createOutputLedger,
             Method registerCapacityProvider) {
-        static final Handle UNAVAILABLE = new Handle(false, null, null, null, null, null, null);
+        static final Handle UNAVAILABLE = new Handle(false, null, null, null, null, null);
     }
 }

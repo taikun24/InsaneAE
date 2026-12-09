@@ -23,9 +23,6 @@ public final class AcoClassNames {
     public static final String ACO_V5_OUTPUT_LEDGER =
             "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoOutputLedger";
 
-    /** API v5の計画の見え方。{@code AcoV5.inspectPlan(Object)} の中身の型。 */
-    public static final String ACO_V5_PLAN_VIEW = "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoPlanView";
-
     private AcoClassNames() {
     }
 }

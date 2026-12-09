@@ -5,9 +5,9 @@ import jp.main.taikun.insaneae.crafting.IBigCraftingCapacity;
 import org.slf4j.Logger;
 
 /**
- * Registers InsaneAE's exact {@link IBigCraftingCapacity} with ACO API v5 (capacity contract) by
- * reflection only. Without ACO 3.x nothing is registered and InsaneAE keeps its own behaviour.
- * Call {@link #initialize()} once from {@code InsaneAE#commonSetup}.
+ * InsaneAE の正確な CPU 容量 ({@link IBigCraftingCapacity}) を、ACO 3.x の公開API v5 (容量契約) へ
+ * 反射だけで登録する。ACO 3.x が無ければ何も登録せず、InsaneAE は従来どおり動く。
+ * {@code InsaneAE#commonSetup} から 1 回だけ呼ぶ。
  */
 public final class InsaneAeV5Bootstrap {
 
