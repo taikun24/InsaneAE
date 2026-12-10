@@ -23,6 +23,9 @@ public final class AcoClassNames {
     public static final String ACO_V5_OUTPUT_LEDGER =
             "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoOutputLedger";
 
+    public static final String ACO_V5_BATCH_TARGET =
+            "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoBatchTargetSpi";
+
     private AcoClassNames() {
     }
 }

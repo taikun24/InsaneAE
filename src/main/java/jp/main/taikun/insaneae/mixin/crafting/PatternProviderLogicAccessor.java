@@ -2,6 +2,7 @@ package jp.main.taikun.insaneae.mixin.crafting;
 
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.stacks.AEKey;
+import appeng.api.stacks.GenericStack;
 import appeng.helpers.patternprovider.PatternProviderLogic;
 import appeng.helpers.patternprovider.PatternProviderTarget;
 import net.minecraft.core.Direction;
@@ -9,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -35,6 +37,9 @@ public interface PatternProviderLogicAccessor {
 
     @Invoker("sendStacksOut")
     boolean insaneae$sendStacksOut();
+
+    @Accessor("sendList")
+    List<GenericStack> insaneae$getSendList();
 
     @Accessor("sendDirection")
     void insaneae$setSendDirection(Direction direction);
