@@ -92,7 +92,7 @@ final class ProcessingBulkPush {
     }
 
     static boolean contractSupports(InsanePatternProviderLogic logic, IPatternDetails details) {
-        return contractInputs(details) != null && targetsIfEligible(logic, details) != null;
+        return contractInputs(details) != null && targetsIfEligible(logic, details, true) != null;
     }
 
     static long contractCapacity(InsanePatternProviderLogic logic, IPatternDetails details,
@@ -252,6 +252,12 @@ final class ProcessingBulkPush {
      */
     @Nullable
     private static List<Target> targetsIfEligible(InsanePatternProviderLogic logic, IPatternDetails details) {
+        return targetsIfEligible(logic, details, false);
+    }
+
+    @Nullable
+    private static List<Target> targetsIfEligible(
+            InsanePatternProviderLogic logic, IPatternDetails details, boolean allowBusy) {
         if (!InsaneAEConfig.processingBulkPush()) {
             return null;
         }
@@ -260,7 +266,7 @@ final class ProcessingBulkPush {
         if (level == null || level.isClientSide()) {
             return null;
         }
-        if (!logic.isNodeActive() || !logic.hasPattern(details) || logic.isBusy()) {
+        if (!logic.isNodeActive() || !logic.hasPattern(details) || (!allowBusy && logic.isBusy())) {
             return null;
         }
         if (logic.isBlocking() || logic.getCraftingLockedReason() != LockCraftingMode.NONE) {

@@ -62,6 +62,28 @@ public class AcoV5BatchBridgeTest {
         assertFalse(adapter.supports(target, new Object(), target));
     }
 
+    @Test
+    void staysRegisteredWhileBusyAndResumesWhenPendingItemsClear() throws ReflectiveOperationException {
+        TestTarget target = new TestTarget();
+        FakeSpi adapter = install(target);
+        Request request = request(target, 4);
+        Preparation beforeBusy = adapter.prepare(request).orElseThrow();
+
+        target.busy = true;
+        assertTrue(adapter.supports(target, target.pattern, target));
+        assertEquals(BigInteger.ZERO, adapter.limitExecutions(request));
+        assertTrue(adapter.prepare(request).isEmpty());
+        assertEquals(State.CANCELLED, adapter.commit(request, beforeBusy).state());
+        assertEquals(0, target.delivered);
+
+        target.busy = false;
+        Request retry = request(target, 4);
+        assertEquals(retry.offeredExecutions(), adapter.limitExecutions(retry));
+        Preparation prepared = adapter.prepare(retry).orElseThrow();
+        assertEquals(State.DELIVERED, adapter.commit(retry, prepared).state());
+        assertEquals(4, target.delivered);
+    }
+
     private static FakeSpi install(TestTarget target) throws ReflectiveOperationException {
         AcoV5BatchBridge.register(FakeApi.class, FakeSpi.class, target);
         return FakeApi.registered;
@@ -111,17 +133,18 @@ public class AcoV5BatchBridgeTest {
         private final Object pattern = new Object();
         private long capacity = 8;
         private long delivered;
+        private boolean busy;
 
         public boolean owns(Object provider) {
             return provider == this;
         }
 
         public boolean supports(Object provider, Object details) {
-            return owns(provider) && pattern == details && capacity > 0;
+            return owns(provider) && pattern == details;
         }
 
         public long capacity(Object provider, Object details, long offered) {
-            return supports(provider, details) ? capacity : 0;
+            return !busy && supports(provider, details) ? capacity : 0;
         }
 
         public Payload prepare(Object provider, Object details, long offered) {
