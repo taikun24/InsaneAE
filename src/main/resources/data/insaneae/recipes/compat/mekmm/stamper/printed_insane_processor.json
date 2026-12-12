@@ -1,0 +1,22 @@
+{
+  "forge:conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "mekmm"
+    }
+  ],
+  "type": "mekmm:stamper",
+  "input": {
+    "ingredient": {
+      "item": "ae2:singularity"
+    }
+  },
+  "mold": {
+    "ingredient": {
+      "item": "insaneae:insane_processor_press"
+    }
+  },
+  "output": {
+    "item": "insaneae:printed_insane_processor"
+  }
+}
