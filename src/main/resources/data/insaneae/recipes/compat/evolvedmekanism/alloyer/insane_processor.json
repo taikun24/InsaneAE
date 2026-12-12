@@ -1,0 +1,27 @@
+{
+    "type": "evolvedmekanism:alloying",
+    "extraInput": {
+        "ingredient": {
+            "item": "insaneae:printed_insane_processor"
+        }
+    },
+    "secondExtraInput": {
+        "ingredient": {
+            "item": "ae2:printed_silicon"
+        }
+    },
+    "mainInput": {
+        "ingredient": {
+            "item": "megacells:accumulation_processor"
+        }
+    },
+    "output": {
+          "item": "insaneae:insane_processor"
+    },
+    "conditions": [
+        {
+            "type": "forge:mod_loaded",
+            "modid": "evolvedmekanism"
+        }
+    ]
+}
