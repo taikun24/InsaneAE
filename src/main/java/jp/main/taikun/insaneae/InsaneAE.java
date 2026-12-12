@@ -13,6 +13,7 @@ import jp.main.taikun.insaneae.datagen.ModBlockStateProvider;
 import jp.main.taikun.insaneae.datagen.ModItemModelProvider;
 import jp.main.taikun.insaneae.datagen.ModItemTagProvider;
 import jp.main.taikun.insaneae.datagen.ModRecipeProvider;
+import jp.main.taikun.insaneae.integration.aco.InsaneAeV5Bootstrap;
 import jp.main.taikun.insaneae.integration.aco.OptionalAcoBigIntegerIntegration;
 import jp.main.taikun.insaneae.integration.AddonIntegrations;
 import jp.main.taikun.insaneae.registries.ModBlockEntities;
@@ -170,6 +171,8 @@ public class InsaneAE {
         event.enqueueWork(
                 OptionalAcoBigIntegerIntegration
                         ::registerBigIntegerPlanConsumer);
+        // ACO 3.x (API v5) へ CPU の正確な容量と加工パターンの一括搬入先を登録する
+        event.enqueueWork(InsaneAeV5Bootstrap::initialize);
         //? if <1.21 {
         /*if (Boolean.getBoolean("appeng.tests")) {
             // プロットは配布jarに入らない別のソースセットにあるので、クラス名で呼ぶ
