@@ -1,0 +1,37 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "extendedae:config",
+      "config_id": "assembler_circuit"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "extendedae"
+    }
+  ],
+  "type": "extendedae:crystal_assembler",
+  "input_items": [
+    {
+      "amount": 4,
+      "ingredient": {
+        "item": "insaneae:printed_insane_processor"
+      }
+    },
+    {
+      "amount": 4,
+      "ingredient": {
+        "item": "ae2:printed_silicon"
+      }
+    },
+    {
+      "amount": 4,
+      "ingredient": {
+        "item": "megacells:accumulation_processor"
+      }
+    }
+  ],
+  "output": {
+    "count": 4,
+    "id": "insaneae:insane_processor"
+  }
+}
