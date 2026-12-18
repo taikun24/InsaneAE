@@ -1,0 +1,21 @@
+{
+  "type": "evolvedmekanism:alloying",
+  "extra_input": {
+    "item": "insaneae:printed_insane_processor"
+  },
+  "second_extra_input": {
+    "item": "ae2:printed_silicon"
+  },
+  "main_input": {
+    "item": "megacells:accumulation_processor"
+  },
+  "output": {
+    "id": "insaneae:insane_processor"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "evolvedmekanism"
+    }
+  ]
+}
