@@ -32,4 +32,26 @@ class ShortAmountTest {
         assertEquals("999Q", format("9".repeat(33)));
         assertEquals("1.23×10^33", format("123" + "0".repeat(31)));
     }
+
+    @Test
+    void compactMatchesAe2SlotLabelsWithinLong() {
+        assertEquals("999", compact("999", 4));
+        assertEquals("9999", compact("9999", 4));
+        assertEquals("12K", compact("12345", 4));
+        assertEquals("9.2E", compact(Long.toString(Long.MAX_VALUE), 4));
+        assertEquals("9E", compact(Long.toString(Long.MAX_VALUE), 3));
+    }
+
+    @Test
+    void compactUsesUnitsAboveE() {
+        assertEquals("18E", compact("18446744073709551614", 4));
+        assertEquals("1.2Z", compact("1234" + "0".repeat(18), 4));
+        assertEquals("1Z", compact("1000" + "0".repeat(18), 4));
+        assertEquals("999Q", compact("9".repeat(33), 4));
+        assertEquals("1e33", compact("1" + "0".repeat(33), 4));
+    }
+
+    private static String compact(String amount, int width) {
+        return ShortAmount.compact(new BigInteger(amount), width);
+    }
 }

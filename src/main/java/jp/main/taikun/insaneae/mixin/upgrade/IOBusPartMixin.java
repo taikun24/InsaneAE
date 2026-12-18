@@ -1,5 +1,6 @@
 package jp.main.taikun.insaneae.mixin.upgrade;
 
+import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import appeng.parts.automation.IOBusPart;
 import jp.main.taikun.insaneae.upgrade.SpeedBoost;
@@ -21,7 +22,13 @@ public abstract class IOBusPartMixin {
     @Inject(method = "getOperationsPerTick", at = @At("RETURN"), cancellable = true, require = 0)
     private void insaneae$boostOperations(CallbackInfoReturnable<Integer> cir) {
         // getUpgrades() は親クラス (UpgradeablePart) 定義なので @Shadowでは拾えない
-        int multiplier = SpeedBoost.multiplier(((IUpgradeableObject) (Object) this).getUpgrades());
+        IUpgradeInventory upgrades = ((IUpgradeableObject) (Object) this).getUpgrades();
+        if (SpeedBoost.isInsane(upgrades)) {
+            // 量の計算はStackTransferContextの操作数がintなので、intの上限が限度になる
+            cir.setReturnValue(Integer.MAX_VALUE);
+            return;
+        }
+        int multiplier = SpeedBoost.multiplier(upgrades);
         if (multiplier > 1) {
             cir.setReturnValue(SpeedBoost.saturatingMultiply(cir.getReturnValue(), multiplier));
         }

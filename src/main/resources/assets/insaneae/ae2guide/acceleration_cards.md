@@ -9,6 +9,7 @@ item_ids:
   - overclock_card
   - hypersonic_card
   - warp_card
+  - insane_acceleration_card
 ---
 
 # Acceleration Cards
@@ -26,3 +27,19 @@ molecular assemblers, inscribers and the ME IO port, and the ExtendedAE and Adva
 accept acceleration cards.
 
 <RecipeFor id="turbo_card" />
+
+## Insane Acceleration Card
+
+<ItemImage id="insane_acceleration_card" scale="2" />
+
+Instead of a multiplier, it runs each machine as fast as it can go.
+
+- ME IO port: moves everything it can every tick. When both the cell and the drive cell are Insane ME cells,
+  it moves amounts beyond 9.2 quintillion in one step.
+- Import and export buses: move up to about 2.1 billion per tick.
+- Molecular assembler and inscriber: finish one item per tick.
+- ExtendedAE and AdvancedAE machines: 16 times the speed of the Warp card.
+
+Power per item stays the same as in AE2, so power per tick grows with the speed.
+
+<RecipeFor id="insane_acceleration_card" />

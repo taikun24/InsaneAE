@@ -25,6 +25,6 @@ public abstract class MolecularAssemblerBlockEntityMixin {
     @ModifyVariable(method = "userPower(IID)I", at = @At("HEAD"), ordinal = 1, argsOnly = true,
             require = 0)
     private int insaneae$boostSpeed(int bonusValue) {
-        return SpeedBoost.saturatingMultiply(bonusValue, SpeedBoost.multiplier(getUpgrades()));
+        return SpeedBoost.assemblerBonus(bonusValue, getUpgrades());
     }
 }

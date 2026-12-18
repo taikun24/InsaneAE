@@ -79,6 +79,7 @@ contents when broken.
 <BlockImage id="insane_pattern_provider" scale="3" />
 
 A pattern provider with 1620 pattern slots. Unlike the Quantum CPU it accepts every kind of pattern and
-pushes them out like a normal pattern provider. Processing patterns are pushed in bulk.
+pushes them out like a normal pattern provider. Processing patterns are pushed in bulk. As on the
+Quantum CPU, the button left of the page arrows moves the patterns on all pages forward.
 
 <RecipeFor id="insane_pattern_provider" />

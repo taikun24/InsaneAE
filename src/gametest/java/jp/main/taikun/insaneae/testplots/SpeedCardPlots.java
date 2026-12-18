@@ -2,13 +2,18 @@ package jp.main.taikun.insaneae.testplots;
 
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.StorageCells;
 import appeng.blockentity.misc.InscriberBlockEntity;
+import appeng.blockentity.storage.DriveBlockEntity;
+import appeng.blockentity.storage.IOPortBlockEntity;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
 import appeng.server.testplots.TestPlot;
 import appeng.server.testworld.PlotBuilder;
 import appeng.server.testworld.PlotTestHelper;
+import java.math.BigInteger;
+import jp.main.taikun.insaneae.cell.InsaneMeCellInventory;
 import jp.main.taikun.insaneae.crafting.InsaneCraftingUnitType;
 import jp.main.taikun.insaneae.registries.ModCells;
 import jp.main.taikun.insaneae.registries.ModUpgrades;
@@ -170,6 +175,72 @@ public final class SpeedCardPlots {
 
             sequence.thenSucceed();
         }).maxTicks(feedTicks + 60);
+    }
+
+    /** 超次元加速カードでも、刻印機が追いtickで16 tickのプレス動作を貫通する。 */
+    @TestPlot("insaneae_insane_card_inscriber")
+    public static void insaneCardInscriber(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.cable("0 0 0");
+        plot.blockEntity("1 0 0", AEBlocks.INSCRIBER, inscriber -> {
+            inscriber.getUpgrades().addItems(new ItemStack(ModUpgrades.INSANE_ACCELERATION_CARD.get()));
+            var inv = inscriber.getInternalInventory();
+            inv.setItemDirect(INSCRIBER_TOP, AEItems.SILICON_PRESS.stack());
+            inv.setItemDirect(INSCRIBER_INPUT, AEItems.SILICON.stack(64));
+        });
+
+        plot.test(helper -> {
+            var pos = new BlockPos(1, 0, 0);
+            var sequence = helper.startSequence();
+            sequence.thenIdle(40);
+            sequence.thenExecute(() -> {
+                var inv = ((InscriberBlockEntity) helper.getBlockEntity(pos)).getInternalInventory();
+                long made = inv.getStackInSlot(INSCRIBER_OUTPUT).getCount()
+                        + countInNetwork(helper, AEItems.SILICON_PRINT.asItem());
+                helper.check(made == 64, "刻印済みシリコンが 64 個できていない: " + made + " 個", pos);
+            });
+            sequence.thenSucceed();
+        });
+    }
+
+    /**
+     * 超次元加速カードを挿したIOポートが、超次元MEセルの中身をlongの上限を超える量のまま
+     * ドライブの超次元MEセルへ移し、空になったセルを出力側へ送る。
+     */
+    @TestPlot("insaneae_insane_card_io_port_big")
+    public static void insaneCardIoPortBig(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.blockEntity("0 0 0", AEBlocks.IO_PORT, port -> port.getUpgrades().addItems(
+                new ItemStack(ModUpgrades.INSANE_ACCELERATION_CARD.get())));
+        plot.blockEntity("1 0 0", AEBlocks.DRIVE, drive -> drive.getInternalInventory().addItems(
+                new ItemStack(ModCells.INSANE_ME_CELL.get())));
+
+        AEItemKey cobble = AEItemKey.of(Items.COBBLESTONE);
+        BigInteger amount = BigInteger.valueOf(Long.MAX_VALUE).multiply(BigInteger.valueOf(3));
+        plot.test(helper -> {
+            var portPos = new BlockPos(0, 0, 0);
+            var sequence = helper.startSequence();
+            sequence.thenIdle(10);
+            sequence.thenExecute(() -> {
+                ItemStack cell = new ItemStack(ModCells.INSANE_ME_CELL.get());
+                ((InsaneMeCellInventory) StorageCells.getCellInventory(cell, null)).insertBig(cobble, amount);
+                IOPortBlockEntity port = (IOPortBlockEntity) helper.getBlockEntity(portPos);
+                helper.check(port.getInternalInventory().insertItem(0, cell, false).isEmpty(),
+                        "IO ポートにセルが入らない", portPos);
+            });
+            sequence.thenIdle(10);
+            sequence.thenExecute(() -> {
+                var drive = (DriveBlockEntity) helper.getBlockEntity(new BlockPos(1, 0, 0));
+                var driveCell = (InsaneMeCellInventory) StorageCells.getCellInventory(
+                        drive.getInternalInventory().getStackInSlot(0), null);
+                helper.check(amount.equals(driveCell.amount(cobble)),
+                        "ドライブのセルに移った量が違う: " + driveCell.amount(cobble), portPos);
+                var portInv = ((IOPortBlockEntity) helper.getBlockEntity(portPos)).getInternalInventory();
+                helper.check(portInv.getStackInSlot(0).isEmpty() && !portInv.getStackInSlot(6).isEmpty(),
+                        "空になったセルが出力側へ移っていない", portPos);
+            });
+            sequence.thenSucceed();
+        });
     }
 
     //? if >=1.21 {

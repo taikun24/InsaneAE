@@ -9,6 +9,7 @@ item_ids:
   - overclock_card
   - hypersonic_card
   - warp_card
+  - insane_acceleration_card
 ---
 
 # 加速カード
@@ -25,3 +26,18 @@ item_ids:
 ME IO ポートや、加速カードを挿せる ExtendedAE / AdvancedAE の機械で使用できます。
 
 <RecipeFor id="turbo_card" />
+
+## 超次元加速カード
+
+<ItemImage id="insane_acceleration_card" scale="2" />
+
+倍率ではなく、機械ごとに出せる限りの速さにします。
+
+- ME IO ポート: 毎 tick 移せるだけ移します。セルとドライブの両方が超次元 ME セルなら、922 京を超える量も 1 回で移します。
+- インポートバス / エクスポートバス: 1 tick に約 21 億個まで動かします。
+- 分子組立装置 / 刻印機: 1 tick で 1 個仕上げます。
+- ExtendedAE / AdvancedAE の機械: ワープ加速カードの 16 倍の速さになります。
+
+消費電力は 1 個あたり AE2 の機械と同じなので、速い分だけ 1 tick あたりの電力が増えます。
+
+<RecipeFor id="insane_acceleration_card" />

@@ -31,7 +31,7 @@ public abstract class ExCraftingThreadMixin {
             require = 0)
     private int insaneae$boostBonus(int bonusValue) {
         return host instanceof IUpgradeableObject upgradeable ?
-                SpeedBoost.saturatingMultiply(bonusValue, SpeedBoost.multiplier(upgradeable.getUpgrades()))
+                SpeedBoost.assemblerBonus(bonusValue, upgradeable.getUpgrades())
                 : bonusValue;
     }
 }

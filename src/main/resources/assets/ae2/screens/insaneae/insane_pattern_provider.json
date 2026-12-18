@@ -52,6 +52,11 @@
       "left": 5,
       "top": 2
     },
+    "compactPatterns": {
+      "$comment": "全ページのパターンを前に詰める。ページ送りの左隣。",
+      "left": 86,
+      "top": 152
+    },
     "prevPage": {
       "left": 104,
       "top": 152

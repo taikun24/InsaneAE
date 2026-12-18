@@ -203,6 +203,7 @@ public class ModItemModelProvider extends ItemModelProvider {
         for (InsaneSpeedCardType card : InsaneSpeedCardType.values()) {
             simple(card.id());
         }
+        simple("insane_acceleration_card");
         simple("insane_processor_press");
         simple("printed_insane_processor");
         simple("insane_processor");

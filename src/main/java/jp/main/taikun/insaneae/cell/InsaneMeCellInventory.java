@@ -10,9 +10,11 @@ import appeng.api.storage.cells.CellState;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import java.math.BigInteger;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import jp.main.taikun.insaneae.cell.storage.CellContentStore;
+import jp.main.taikun.insaneae.terminal.TerminalBigAmounts;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -59,48 +61,76 @@ public class InsaneMeCellInventory implements StorageCell {
 
     @Override
     public long insert(AEKey what, long amount, Actionable mode, IActionSource source) {
-        if (amount <= 0 || store == null || !accepts(what)) {
+        if (amount <= 0 || !canInsert(what)) {
             return 0;
         }
         if (mode == Actionable.MODULATE) {
-            if (entry == null) {
-                UUID id = UUID.randomUUID();
-                entry = store.createBig(id, stack.getItem());
-                InsaneMeCellData.setId(stack, id);
-            }
-            BigInteger added = BigInteger.valueOf(amount);
-            entry.amounts().merge(what, added, BigInteger::add);
-            total = total.add(added);
-            changed();
+            insertBig(what, BigInteger.valueOf(amount));
         }
         return amount;
     }
 
+    public boolean canInsert(AEKey what) {
+        return store != null && accepts(what);
+    }
+
+    /** longに収まらない量のまま入れる。入れられない品目なら何もしない ({@link #canInsert} で先に確かめること)。 */
+    public void insertBig(AEKey what, BigInteger amount) {
+        if (amount.signum() <= 0 || !canInsert(what)) {
+            return;
+        }
+        if (entry == null) {
+            UUID id = UUID.randomUUID();
+            entry = store.createBig(id, stack.getItem());
+            InsaneMeCellData.setId(stack, id);
+        }
+        entry.amounts().merge(what, amount, BigInteger::add);
+        total = total.add(amount);
+        changed();
+    }
+
     @Override
     public long extract(AEKey what, long amount, Actionable mode, IActionSource source) {
-        if (amount <= 0 || entry == null) {
+        if (amount <= 0) {
             return 0;
         }
-        Map<AEKey, BigInteger> amounts = entry.amounts();
-        BigInteger have = amounts.get(what);
-        if (have == null) {
-            return 0;
-        }
-        BigInteger take = have.min(BigInteger.valueOf(amount));
+        BigInteger take = amount(what).min(BigInteger.valueOf(amount));
         if (mode == Actionable.MODULATE) {
-            BigInteger left = have.subtract(take);
-            if (left.signum() == 0) {
-                amounts.remove(what);
-            } else {
-                amounts.put(what, left);
-            }
-            total = total.subtract(take);
-            if (amounts.isEmpty()) {
-                forget();
-            }
-            changed();
+            extractBig(what, take);
         }
         return take.longValue();
+    }
+
+    public BigInteger amount(AEKey what) {
+        BigInteger have = entry != null ? entry.amounts().get(what) : null;
+        return have != null ? have : BigInteger.ZERO;
+    }
+
+    /** 中身の写し。出し入れしながら回しても壊れない。 */
+    public Map<AEKey, BigInteger> contents() {
+        return entry != null ? new LinkedHashMap<>(entry.amounts()) : Map.of();
+    }
+
+    /** longに収まらない量のまま取り出す。 */
+    public BigInteger extractBig(AEKey what, BigInteger amount) {
+        BigInteger have = amount(what);
+        BigInteger take = have.min(amount);
+        if (take.signum() <= 0) {
+            return BigInteger.ZERO;
+        }
+        Map<AEKey, BigInteger> amounts = entry.amounts();
+        BigInteger left = have.subtract(take);
+        if (left.signum() == 0) {
+            amounts.remove(what);
+        } else {
+            amounts.put(what, left);
+        }
+        total = total.subtract(take);
+        if (amounts.isEmpty()) {
+            forget();
+        }
+        changed();
+        return take;
     }
 
     /**
@@ -150,6 +180,9 @@ public class InsaneMeCellInventory implements StorageCell {
             long add = Math.min(reported, headroom);
             if (add > 0) {
                 out.add(key, add);
+            }
+            if (TerminalBigAmounts.collecting() && content.getValue().compareTo(BigInteger.valueOf(add)) > 0) {
+                TerminalBigAmounts.hidden(key, content.getValue().subtract(BigInteger.valueOf(add)));
             }
         }
     }

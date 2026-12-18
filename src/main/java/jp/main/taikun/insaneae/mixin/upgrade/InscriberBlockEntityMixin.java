@@ -20,10 +20,13 @@ public abstract class InscriberBlockEntityMixin {
     @Shadow
     public abstract IUpgradeInventory getUpgrades();
 
+    @Shadow
+    public abstract int getMaxProcessingTime();
+
     // ラムダのメソッド名はAE2のコンパイル結果に依存する = バージョン差で消えやすいのでrequire = 0
     @ModifyVariable(method = "lambda$tickingRequest$1(Lappeng/api/networking/IGrid;)V",
             at = @At("STORE"), name = "speedFactor", require = 0)
     private int insaneae$boostSpeed(int speed) {
-        return SpeedBoost.saturatingMultiply(speed, SpeedBoost.multiplier(getUpgrades()));
+        return SpeedBoost.inscriberSpeed(speed, getMaxProcessingTime(), getUpgrades());
     }
 }

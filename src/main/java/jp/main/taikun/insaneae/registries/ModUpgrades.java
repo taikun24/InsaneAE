@@ -8,6 +8,7 @@ import appeng.core.localization.GuiText;
 import gripe._90.megacells.definition.MEGAItems;
 import jp.main.taikun.insaneae.InsaneAE;
 import jp.main.taikun.insaneae.quantum.QuantumCpuBlockEntity;
+import jp.main.taikun.insaneae.upgrade.InsaneAccelerationCardItem;
 import jp.main.taikun.insaneae.upgrade.InsaneSpeedCardItem;
 import jp.main.taikun.insaneae.upgrade.InsaneSpeedCardType;
 import jp.main.taikun.insaneae.upgrade.QuantumAccelerationCardItem;
@@ -85,6 +86,15 @@ public class ModUpgrades {
             ITEMS.register("task_fusion_card",
                     () -> new TaskFusionCardItem(new Item.Properties()));
 
+    /** 超次元加速カード。倍率ではなく、機械ごとに出せる限りの速さにする。 */
+    //? if >=1.21 {
+    public static final DeferredHolder<Item, Item> INSANE_ACCELERATION_CARD =
+    //?} else {
+    /*public static final RegistryObject<Item> INSANE_ACCELERATION_CARD =
+    *///?}
+            ITEMS.register("insane_acceleration_card",
+                    () -> new InsaneAccelerationCardItem(new Item.Properties()));
+
     static {
         for (InsaneSpeedCardType type : InsaneSpeedCardType.values()) {
             //? if >=1.21 {
@@ -109,6 +119,9 @@ public class ModUpgrades {
                 Upgrades.add(type.item(), machine, MAX_INSTALLED);
             }
         }
+        for (ItemLike machine : SUPPORTED_MACHINES) {
+            Upgrades.add(INSANE_ACCELERATION_CARD.get(), machine, MAX_INSTALLED);
+        }
         Upgrades.add(QUANTUM_ACCELERATION_CARD.get(), ModBlocks.QUANTUM_CPU.get(),
                 QuantumCpuBlockEntity.MAX_ACCELERATION_CARDS);
         Upgrades.add(TASK_FUSION_CARD.get(), ModBlocks.QUANTUM_CPU.get(), 1);
@@ -129,6 +142,8 @@ public class ModUpgrades {
                     Upgrades.add(type.item(), machine, MAX_INSTALLED,
                             "insaneae.upgrade_group." + modId);
                 }
+                Upgrades.add(INSANE_ACCELERATION_CARD.get(), machine, MAX_INSTALLED,
+                        "insaneae.upgrade_group." + modId);
             }
         }
     }
@@ -230,6 +245,8 @@ public class ModUpgrades {
                     Upgrades.add(type.item(), machine, MAX_INSTALLED,
                             "insaneae.upgrade_group." + modId);
                 }
+                Upgrades.add(INSANE_ACCELERATION_CARD.get(), machine, MAX_INSTALLED,
+                        "insaneae.upgrade_group." + modId);
             }
         }
     }

@@ -26,6 +26,7 @@
     "crafting.PatternProviderLogicAccessor",
     "ui.SlotAccessor",
     "cpu.TaskProgressAccessor",
+    "terminal.NetworkStorageAccessor",
     "ui.TooltipsMixin"
   ],
   "client": [

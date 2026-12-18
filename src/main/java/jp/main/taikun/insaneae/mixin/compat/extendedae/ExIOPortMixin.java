@@ -1,5 +1,6 @@
 package jp.main.taikun.insaneae.mixin.compat.extendedae;
 
+import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 import jp.main.taikun.insaneae.upgrade.SpeedBoost;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,7 +28,10 @@ public abstract class ExIOPortMixin {
             constant = @Constant(longValue = 2048L), require = 0)
     private long insaneae$boostItemsToMove(long original) {
         // getUpgrades() は親クラス (IOPortBlockEntity) 定義なので @Shadowでは拾えない
-        return SpeedBoost.saturatingMultiply(original,
-                SpeedBoost.multiplier(((IUpgradeableObject) (Object) this).getUpgrades()));
+        IUpgradeInventory upgrades = ((IUpgradeableObject) (Object) this).getUpgrades();
+        if (SpeedBoost.isInsane(upgrades)) {
+            return SpeedBoost.insaneTransferAmount();
+        }
+        return SpeedBoost.saturatingMultiply(original, SpeedBoost.multiplier(upgrades));
     }
 }

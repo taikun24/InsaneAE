@@ -1,11 +1,14 @@
 package jp.main.taikun.insaneae.upgrade;
 
+import appeng.api.stacks.AEKeyType;
+import appeng.api.stacks.AEKeyTypes;
 import appeng.api.upgrades.IUpgradeInventory;
 import appeng.api.upgrades.IUpgradeableObject;
 
 import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import jp.main.taikun.insaneae.registries.ModUpgrades;
 import jp.main.taikun.insaneae.util.SaturatingMath;
 
 /**
@@ -30,7 +33,59 @@ public final class SpeedBoost {
      */
     public static final int MIXIN_PRIORITY = 1500;
 
+    /**
+     * 超次元加速カードを倍率として見せるときの値。専用の処理を持たない機械 (主に他のアドオンの機械) が使う。
+     *
+     * <p>速度値から消費電力を int で計算する機械があり ({@code 10 * speedFactor} など)、
+     * {@code Integer.MAX_VALUE} にすると溢れて負になり止まる。速度値 50 に掛けて 10 倍しても
+     * int に収まる大きさにしてある。</p>
+     */
+    public static final int INSANE_MULTIPLIER = 1 << 16;
+
+    /** 追いtickの回数の下限。刻印機は1個作るのに16 tick要るので、超次元加速カードでは設定より優先する。 */
+    public static final int INSANE_MIN_BURST = 17;
+
+    private static long insaneTransferAmount;
+
     private SpeedBoost() {
+    }
+
+    public static boolean isInsane(IUpgradeInventory upgrades) {
+        return upgrades != null && upgrades.getInstalledUpgrades(ModUpgrades.INSANE_ACCELERATION_CARD.get()) > 0;
+    }
+
+    /**
+     * 超次元加速カードを挿したIOポートが1 tickに動かす量 (操作数)。AE2は操作数に
+     * {@code getAmountPerOperation()} を掛けてから long で扱うので、どの種類でも溢れない最大にする。
+     */
+    public static long insaneTransferAmount() {
+        if (insaneTransferAmount == 0) {
+            int perOperation = 1;
+            for (AEKeyType type : AEKeyTypes.getAll()) {
+                perOperation = Math.max(perOperation, type.getAmountPerOperation());
+            }
+            insaneTransferAmount = Long.MAX_VALUE / perOperation;
+        }
+        return insaneTransferAmount;
+    }
+
+    /**
+     * 分子組立装置の速度値。超次元加速カードでは1 tickで進捗が100に届く値にする。
+     * 消費電力は速度値に比例するので、1個あたりの電力は素のAE2と変わらない。
+     */
+    public static int assemblerBonus(int bonusValue, IUpgradeInventory upgrades) {
+        if (isInsane(upgrades)) {
+            return Math.max(bonusValue, 100);
+        }
+        return saturatingMultiply(bonusValue, multiplier(upgrades));
+    }
+
+    /** 刻印機の速度値。超次元加速カードでは1 tickで加工時間を満たす値にする。 */
+    public static int inscriberSpeed(int speed, int maxProcessingTime, IUpgradeInventory upgrades) {
+        if (isInsane(upgrades)) {
+            return Math.max(speed, maxProcessingTime + 1);
+        }
+        return saturatingMultiply(speed, multiplier(upgrades));
     }
 
     /**
@@ -40,6 +95,9 @@ public final class SpeedBoost {
     public static int multiplier(IUpgradeInventory upgrades) {
         if (upgrades == null) {
             return 1;
+        }
+        if (isInsane(upgrades)) {
+            return INSANE_MULTIPLIER;
         }
         int total = 1;
         for (InsaneSpeedCardType type : InsaneSpeedCardType.values()) {
@@ -62,16 +120,20 @@ public final class SpeedBoost {
      * <p>hostが見つからない、または{@link IUpgradeableObject}でない場合は1。効かないだけ。</p>
      */
     public static int multiplierFromHost(Object owner) {
+        IUpgradeInventory upgrades = upgradesFromHost(owner);
+        return upgrades != null ? multiplier(upgrades) : 1;
+    }
+
+    /** {@link #multiplierFromHost} と同じ探し方で、機械のアップグレード枠を返す。見つからなければnull。 */
+    public static IUpgradeInventory upgradesFromHost(Object owner) {
         Field field = HOST_FIELDS.computeIfAbsent(owner.getClass(), SpeedBoost::findHostField);
         if (field == MISSING) {
-            return 1;
+            return null;
         }
         try {
-            return field.get(owner) instanceof IUpgradeableObject upgradeable ?
-                    multiplier(upgradeable.getUpgrades())
-                    : 1;
+            return field.get(owner) instanceof IUpgradeableObject upgradeable ? upgradeable.getUpgrades() : null;
         } catch (IllegalAccessException e) {
-            return 1;
+            return null;
         }
     }
 

@@ -11,6 +11,7 @@
     "crafting.CraftingTreeNodeMixin",
     "crafting.CraftingTreeProcessInvoker",
     "upgrade.InscriberBlockEntityMixin",
+    "upgrade.ExportBusCraftingMixin",
     "upgrade.IOBusPartMixin",
     "upgrade.IOPortBlockEntityMixin",
     "upgrade.MolecularAssemblerBlockEntityMixin",
@@ -29,10 +30,13 @@
     "compat.extendedae.ExIOPortMixin",
     "compat.extendedae.ExInscriberThreadMixin",
     "crafting.PatternProviderDecodeCacheMixin",
-    "upgrade.UpgradesMixin"
+    "upgrade.UpgradesMixin",
+    "terminal.MEStorageMenuBigAmountsMixin"
   ],
   "client": [
-    "ui.ScreenStyleMixin"
+    "ui.ScreenStyleMixin",
+    "terminal.MEStorageScreenBigAmountsMixin",
+    "terminal.TerminalSettingsScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0

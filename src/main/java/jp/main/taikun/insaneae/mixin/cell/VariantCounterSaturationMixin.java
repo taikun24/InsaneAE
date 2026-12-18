@@ -1,6 +1,7 @@
 package jp.main.taikun.insaneae.mixin.cell;
 
 import appeng.api.stacks.AEKey;
+import jp.main.taikun.insaneae.terminal.TerminalBigAmounts;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,6 +32,11 @@ public abstract class VariantCounterSaturationMixin {
         }
         long current = get(key);
         long headroom = Long.MAX_VALUE - Math.max(current, 0L);
-        return Math.min(amount, headroom);
+        if (amount <= headroom) {
+            return amount;
+        }
+        // ターミナルの数え直しの最中なら、切った分を本当の量に足す
+        TerminalBigAmounts.clipped(key, amount - headroom);
+        return headroom;
     }
 }

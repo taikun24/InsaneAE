@@ -60,6 +60,8 @@ public class QuantumCpuMenu extends PatternProviderMenu {
     /** 表示ページの変更をサーバに伝えるアクション。 */
     private static final String ACTION_SET_PAGE = "insaneaeSetPage";
 
+    private static final String ACTION_COMPACT_PATTERNS = "insaneaeCompactPatterns";
+
     /**
      * 内蔵クラフトCPUのユニットスロットの区分。
      *
@@ -101,6 +103,7 @@ public class QuantumCpuMenu extends PatternProviderMenu {
         patternWindow = PatternPagingHandshake.finish();
 
         registerClientAction(ACTION_SET_PAGE, Integer.class, this::applyPage);
+        registerClientAction(ACTION_COMPACT_PATTERNS, this::compactPatterns);
         // アップグレードスロット
         // 他ModがPatternProviderMenuのコンストラクタにMixinで
         // setupUpgrades(host.getUpgrades()) を注入していることがある
@@ -188,6 +191,16 @@ public class QuantumCpuMenu extends PatternProviderMenu {
         if (patternWindow != null) {
             patternWindow.setPage(page);
         }
+    }
+
+    /** 全ページのパターンを前に詰める。クライアントから呼ぶとサーバで実行される。 */
+    public void compactPatterns() {
+        if (isClientSide()) {
+            sendClientAction(ACTION_COMPACT_PATTERNS);
+            return;
+        }
+        // メニューを組み立て終えた後の getPatternInv() は、ページ分割の有無によらず全枠を返す
+        PatternCompaction.compact(logic.getPatternInv());
     }
 
     /**

@@ -187,6 +187,14 @@ public class ModRecipeProvider extends RecipeProvider {
 
         insaneProcessor(consumer);
 
+        // 超次元加速カード: ワープ加速カード4 + 超次元プロセッサ4 + 特異点
+        shaped(consumer, ModUpgrades.INSANE_ACCELERATION_CARD.get(), InsaneSpeedCardType.WARP.item(),
+                new String[]{"ABA", "BCB", "ABA"},
+                Map.of(
+                        'A', InsaneSpeedCardType.WARP.item(),
+                        'B', ModItems.INSANE_PROCESSOR.get(),
+                        'C', SINGULARITY));
+
         shaped(consumer, ModBlocks.QUANTUM_CPU.get(), ModItems.INSANE_PROCESSOR.get(),
                 new String[]{"ABA", "BCB", "ABA"},
                 Map.of(

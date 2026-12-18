@@ -5,6 +5,7 @@ import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.GenericStack;
 import appeng.api.stacks.KeyCounter;
+import appeng.api.storage.MEStorage;
 import appeng.api.storage.StorageCells;
 import appeng.api.storage.cells.StorageCell;
 import appeng.server.testplots.TestPlot;
@@ -18,12 +19,15 @@ import jp.main.taikun.insaneae.integration.ae2things.AE2ThingsIntegration;
 import jp.main.taikun.insaneae.integration.appmek.AppMekIntegration;
 import jp.main.taikun.insaneae.integration.megathings.MegaThingsIntegration;
 import jp.main.taikun.insaneae.registries.ModCells;
+import jp.main.taikun.insaneae.terminal.TerminalBigAmounts;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
 
 import java.math.BigInteger;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 //? if >=1.21 {
 import appeng.api.ids.AEComponents;
@@ -204,6 +208,42 @@ public final class CellStoragePlots {
             /*helper.check(ItemStack.isSameItemSameTags(cell, new ItemStack(ModCells.INSANE_ME_CELL.get())),
                     "空のセルが新品と一致しない: " + cell.getTag());
             *///?}
+        }));
+    }
+
+    /**
+     * ターミナルの数え直し。セルがlongに収まらず申告しなかった分と、1つのストレージの中で
+     * {@code KeyCounter} の天井に切られた分の両方を、ストレージごとに足し戻す。
+     */
+    @TestPlot("insaneae_terminal_big_amounts")
+    public static void terminalBigAmounts(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.test(helper -> helper.succeedIf(() -> {
+            ItemStack first = new ItemStack(ModCells.INSANE_ME_CELL.get());
+            ItemStack second = new ItemStack(ModCells.INSANE_ME_CELL.get());
+            for (ItemStack cell : List.of(first, second)) {
+                insert(helper, cell, COBBLE, Long.MAX_VALUE);
+                insert(helper, cell, COBBLE, Long.MAX_VALUE);
+            }
+            // ストレージバスの先のネットワークのように、1つのストレージが2つ分を同じ箱に申告する
+            MEStorage twoInOne = new MEStorage() {
+                @Override
+                public void getAvailableStacks(KeyCounter out) {
+                    out.add(DIRT, Long.MAX_VALUE);
+                    out.add(DIRT, Long.MAX_VALUE);
+                }
+
+                @Override
+                public Component getDescription() {
+                    return Component.empty();
+                }
+            };
+            BigInteger max = BigInteger.valueOf(Long.MAX_VALUE);
+            var amounts = TerminalBigAmounts.recount(
+                    List.of(inventory(helper, first), inventory(helper, second), twoInOne), Set.of(COBBLE, DIRT));
+            helper.check(max.shiftLeft(2).equals(amounts.get(COBBLE)), "超次元セル2つの合計が違う: " + amounts);
+            helper.check(max.shiftLeft(1).equals(amounts.get(DIRT)), "天井で切られた分が戻らない: " + amounts);
+            helper.check(!TerminalBigAmounts.collecting(), "数え直しの後も記録が続いている");
         }));
     }
 

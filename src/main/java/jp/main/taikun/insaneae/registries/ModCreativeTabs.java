@@ -51,6 +51,7 @@ public class ModCreativeTabs {
                 *///?}
                 ModBlocks.allSolarPanels().forEach(output::accept);
                 ModUpgrades.SPEED_CARDS.values().forEach(card -> output.accept(card.get()));
+                output.accept(ModUpgrades.INSANE_ACCELERATION_CARD.get());
                 output.accept(ModItems.INSANE_PROCESSOR_PRESS.get());
                 output.accept(ModItems.PRINTED_INSANE_PROCESSOR.get());
                 output.accept(ModItems.INSANE_PROCESSOR.get());

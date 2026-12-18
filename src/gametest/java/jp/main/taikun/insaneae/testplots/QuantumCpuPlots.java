@@ -22,6 +22,7 @@ import appeng.server.testworld.PlotBuilder;
 import appeng.server.testworld.PlotTestHelper;
 import appeng.server.testworld.TestCraftingJob;
 import jp.main.taikun.insaneae.integration.aco.AcoBigIntegerJobRegistry;
+import jp.main.taikun.insaneae.menu.PatternCompaction;
 import jp.main.taikun.insaneae.provider.InsanePatternProviderBlockEntity;
 import jp.main.taikun.insaneae.quantum.CraftingJobView;
 import jp.main.taikun.insaneae.quantum.QuantumBulkCrafting;
@@ -1170,6 +1171,65 @@ public final class QuantumCpuPlots {
                     helper.check(after.stream().anyMatch(p -> p == kept),
                             "変えていない枠までデコードし直している (記憶が使われていない): " + kept);
                 }
+            });
+            sequence.thenSucceed();
+        });
+    }
+
+    /**
+     * パターン枠の空きを詰めるボタンの処理 (issue #23)。
+     *
+     * <p>1 ページ目、2 ページ目、最後の枠に散らしたパターンが、順序を保って先頭から並ぶこと、
+     * 動かしたあともパターンが 1 枚も欠けないことを見る。</p>
+     */
+    @TestPlot("insaneae_compact_patterns")
+    public static void compactPatterns(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.cable("[0,1] 0 0");
+        plot.blockState("2 0 0", ModBlocks.QUANTUM_CPU.get().defaultBlockState());
+
+        plot.test(helper -> {
+            var cpuPos = new BlockPos(2, 0, 0);
+            int[] scattered = {3, 40, QuantumCpuBlockEntity.PATTERN_SLOTS_PER_PAGE + 7,
+                    QuantumCpuBlockEntity.PATTERN_SLOTS - 1};
+            Item[] outputs = {Items.OAK_LOG, Items.BIRCH_LOG, Items.SPRUCE_LOG, Items.JUNGLE_LOG};
+            var placed = new ArrayList<ItemStack>();
+            var sequence = helper.startSequence();
+
+            sequence.thenExecute(() -> {
+                var inventory = ((QuantumCpuBlockEntity) helper.getBlockEntity(cpuPos)).getLogic().getPatternInv();
+                for (int i = 0; i < scattered.length; i++) {
+                    var pattern = CraftingPatternHelper.encodeShapelessCraftingRecipe(helper.getLevel(),
+                            new ItemStack(outputs[i]));
+                    inventory.setItemDirect(scattered[i], pattern);
+                    placed.add(pattern);
+                }
+            });
+            sequence.thenIdle(2);
+
+            sequence.thenExecute(() -> {
+                var logic = ((QuantumCpuBlockEntity) helper.getBlockEntity(cpuPos)).getLogic();
+                var inventory = logic.getPatternInv();
+                int moved = PatternCompaction.compact(inventory);
+                helper.check(moved == scattered.length, "動かした枠の数が合わない: " + moved, cpuPos);
+                for (int slot = 0; slot < inventory.size(); slot++) {
+                    var stack = inventory.getStackInSlot(slot);
+                    if (slot < placed.size()) {
+                        helper.check(stack == placed.get(slot),
+                                "先頭 " + slot + " 番目の枠が元の順序のパターンになっていない", cpuPos);
+                    } else {
+                        helper.check(stack.isEmpty(), slot + " 番目の枠が空になっていない", cpuPos);
+                    }
+                }
+                helper.check(PatternCompaction.compact(inventory) == 0, "詰めた後にもう一度動かしている", cpuPos);
+            });
+            sequence.thenIdle(2);
+
+            sequence.thenExecute(() -> {
+                var patterns = ((QuantumCpuBlockEntity) helper.getBlockEntity(cpuPos)).getLogic()
+                        .getAvailablePatterns();
+                helper.check(patterns.size() == scattered.length,
+                        "詰めた後のパターンの数が合わない: " + patterns.size(), cpuPos);
             });
             sequence.thenSucceed();
         });

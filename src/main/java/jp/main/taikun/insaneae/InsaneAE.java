@@ -7,7 +7,9 @@ import jp.main.taikun.insaneae.cell.InsaneMeCellHandler;
 import jp.main.taikun.insaneae.cell.storage.CellCommands;
 import jp.main.taikun.insaneae.cell.storage.CellContentStore;
 import jp.main.taikun.insaneae.client.InsaneAEClient;
+import jp.main.taikun.insaneae.config.InsaneAEClientConfig;
 import jp.main.taikun.insaneae.config.InsaneAEConfig;
+import jp.main.taikun.insaneae.terminal.TerminalBigAmountsPacket;
 import jp.main.taikun.insaneae.datagen.ModBlockLootProvider;
 import jp.main.taikun.insaneae.datagen.ModBlockStateProvider;
 import jp.main.taikun.insaneae.datagen.ModItemModelProvider;
@@ -67,10 +69,12 @@ public class InsaneAE {
     //? if >=1.21 {
     public InsaneAE(IEventBus bus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, InsaneAEConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, InsaneAEClientConfig.SPEC);
     //?} else {
     /*public InsaneAE(FMLJavaModLoadingContext context) {
         IEventBus bus = context.getModEventBus();
         context.registerConfig(ModConfig.Type.COMMON, InsaneAEConfig.SPEC);
+        context.registerConfig(ModConfig.Type.CLIENT, InsaneAEClientConfig.SPEC);
     *///?}
         ModBlocks.register(bus);
         ModItems.register(bus);
@@ -88,6 +92,7 @@ public class InsaneAE {
         ModBlockEntities.register(bus);
         ModMenus.register(bus);
         ModCreativeTabs.register(bus);
+        TerminalBigAmountsPacket.register(bus);
 
         bus.addListener(this::commonSetup);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->

@@ -70,7 +70,11 @@ public final class TickBoost {
         }
         // 回数の上限は設定で決める。刻印機は1個作るのに16 tick要るので、
         // 既定の256でも1 tickに16個まで出る。素の16 tickに1個の256倍に当たる
-        int extra = Math.min(multiplier, InsaneAEConfig.machineTickBurst()) - 1;
+        int burst = Math.min(multiplier, InsaneAEConfig.machineTickBurst());
+        if (SpeedBoost.isInsane(upgradeable.getUpgrades())) {
+            burst = Math.max(burst, SpeedBoost.INSANE_MIN_BURST);
+        }
+        int extra = burst - 1;
         TickRateModulation best = first;
         for (int i = 0; i < extra; i++) {
             if (!node.isActive()) {

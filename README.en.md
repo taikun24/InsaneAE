@@ -89,6 +89,9 @@ NeoForge version.
   of time.
 - **Acceleration cards** — Turbo (×8), Overclock (×64), Hypersonic (×512) and Warp (×4096).
   They multiply the machine's own speed value rather than counting card copies.
+- **Insane Acceleration Card** — runs each machine as fast as it can go. The ME IO port moves everything it can
+  every tick, and between two Insane ME cells it moves amounts beyond the long limit in one step. Import and
+  export buses move up to the int limit per tick, and molecular assemblers and inscribers finish an item in one tick.
 
 ## Configuration
 

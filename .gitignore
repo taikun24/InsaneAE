@@ -46,3 +46,6 @@ libs/
 
 # datagen の差分キャッシュ (生成物。追跡しない)
 **/src/generated/resources/.cache/
+
+# エージェントの参照用メモ (公開しない)
+docs/

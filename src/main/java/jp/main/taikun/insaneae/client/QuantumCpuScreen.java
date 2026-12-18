@@ -11,12 +11,14 @@ import appeng.menu.SlotSemantic;
 import appeng.menu.SlotSemantics;
 import appeng.menu.slot.AppEngSlot;
 import com.mojang.logging.LogUtils;
+import jp.main.taikun.insaneae.InsaneAE;
 import jp.main.taikun.insaneae.menu.QuantumCpuMenu;
 import jp.main.taikun.insaneae.mixin.ui.SlotAccessor;
 import jp.main.taikun.insaneae.quantum.QuantumCpuBlockEntity;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import org.slf4j.Logger;
@@ -67,6 +69,7 @@ public class QuantumCpuScreen<C extends QuantumCpuMenu> extends PatternProviderS
     private final IconTextButton prevPage;
     private final IconTextButton nextPage;
     private final IconTextButton unitsToggle;
+    private final TexturedIconButton compactPatterns;
 
     private int page;
 
@@ -93,6 +96,11 @@ public class QuantumCpuScreen<C extends QuantumCpuMenu> extends PatternProviderS
                 Component.translatable("gui.insaneae.quantum_cpu.next_page"), btn -> turnPage(1));
         widgets.add("prevPage", prevPage);
         widgets.add("nextPage", nextPage);
+        compactPatterns = new TexturedIconButton(
+                ResourceLocation.fromNamespaceAndPath(InsaneAE.MODID, "textures/gui/compact_patterns.png"),
+                Component.translatable("gui.insaneae.quantum_cpu.compact_patterns"),
+                btn -> menu.compactPatterns());
+        widgets.add("compactPatterns", compactPatterns);
 
         // クラフトユニット枠の開閉。CPUを持たない特大パターンプロバイダーでは
         // ユニット枠のスロットが1つも無いので、ボタンも出さない
@@ -259,6 +267,7 @@ public class QuantumCpuScreen<C extends QuantumCpuMenu> extends PatternProviderS
         // ユニット枠を出している間、パターン枠まわりの表示は引っ込める
         prevPage.visible = !showingUnits;
         nextPage.visible = !showingUnits;
+        compactPatterns.visible = !showingUnits;
         setTextHidden("page", showingUnits);
         setTextHidden("storageUnitsLabel", !showingUnits);
         setTextHidden("acceleratorUnitsLabel", !showingUnits);
