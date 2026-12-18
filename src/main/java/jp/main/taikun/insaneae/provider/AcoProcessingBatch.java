@@ -7,13 +7,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
-/** The provider-owned Contract 3 handoff, independent of the optional ACO API classes. */
+/** ACO v5 の一括搬入で、特大パターンプロバイダーが素材を受け取る側。ACO の型に触らないので ACO 無しでも読める。 */
 public final class AcoProcessingBatch {
     private AcoProcessingBatch() {
     }
 
     public static boolean owns(Object provider) {
-        // Subclasses such as the Quantum CPU can implement a different bulk crafting contract.
+        // Quantum CPU (サブクラス) は別のまとめ処理 (IBulkCraftingProvider) を持つので、完全一致で外す
         return provider != null && provider.getClass() == InsanePatternProviderLogic.class;
     }
 

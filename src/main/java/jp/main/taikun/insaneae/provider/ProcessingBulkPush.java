@@ -112,10 +112,10 @@ final class ProcessingBulkPush {
     }
 
     /**
-     * Contract 3 hands the whole batch to the provider. A capability can accept less than it
-     * simulated, including during a synchronous insertion callback. Publish the complete batch to
-     * AE2's persistent send list before calling the capability, so a short write cannot become a
-     * partial commit or cause ACO to refund items already delivered. All refusals precede publication.
+     * ACO はバッチを丸ごと渡してくる。搬入先はシミュレーションより少なくしか受け取らないことがある
+     * (挿入中のコールバックの中でも起こる)。そこで先にバッチ全体を AE2 の残送リスト (保存される) に
+     * 積んでから送り出す。こうしないと、受け取り切れなかったときに一部だけコミットした扱いになったり、
+     * 届いた素材まで ACO に返金されたりする。断るのはすべて積む前に済ませる。
      */
     static boolean commitContractBatch(InsanePatternProviderLogic logic, IPatternDetails details,
             Map<AEKey, Long> perCraft, long offered) {

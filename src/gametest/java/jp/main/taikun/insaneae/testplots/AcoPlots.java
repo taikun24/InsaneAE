@@ -39,7 +39,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.math.BigInteger;
+import java.util.Optional;
 import java.util.concurrent.Future;
+import jp.main.taikun.insaneae.provider.InsanePatternProviderBlockEntity;
 //? if >=1.21 {
 import appeng.server.testplots.TestPlotClass;
 //?}
@@ -641,5 +643,119 @@ public final class AcoPlots {
             });
             sequence.thenSucceed();
         }).maxTicks(600);
+    }
+
+    /**
+     * ACO 3.x (API v5) が、特大パターンプロバイダーを一括搬入先として見つけ、準備とコミットを通せるか。
+     *
+     * <p>ACO の実行エンジンは {@code AcoV5.registry().findBatchTarget(provider, pattern, null)} で
+     * 搬入先を探す。こちらの登録物は反射で作った Proxy なので、引数の順番や型が ACO 側で変わっても
+     * コンパイルエラーにならず、候補から外れるだけになる。ここで実物の ACO を通して見張る。</p>
+     *
+     * <p>ACO 3.x が無ければ何も検査せず成功する。</p>
+     */
+    @TestPlot("insaneae_aco_v5_processing_batch")
+    public static void acoV5ProcessingBatch(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.cable("0 0 0");
+        plot.blockState("1 0 0", ModBlocks.INSANE_PATTERN_PROVIDER.get().defaultBlockState());
+        plot.blockState("2 0 0", net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+
+        plot.test(helper -> {
+            Class<?> acoV5 = optionalClass(AcoClassNames.ACO_V5_API);
+            if (acoV5 == null) {
+                helper.startSequence().thenSucceed();
+                return;
+            }
+            var chestPos = new BlockPos(2, 0, 0);
+            var state = new Object() {
+                Object spi;
+                Object logic;
+                IPatternDetails details;
+            };
+            var sequence = helper.startSequence();
+            sequence.thenExecute(() -> {
+                var provider = (InsanePatternProviderBlockEntity) helper.getBlockEntity(new BlockPos(1, 0, 0));
+                ItemStack pattern = TestPlotSupport.processingPattern(Items.IRON_INGOT, 2, Items.COPPER_INGOT, 1);
+                helper.check(provider.getLogic().getPatternInv().addItems(pattern.copy()).isEmpty(),
+                        "特大パターンプロバイダーに加工パターンを入れられない");
+                state.logic = provider.getLogic();
+                state.details = appeng.api.crafting.PatternDetailsHelper.decodePattern(pattern, helper.getLevel());
+            });
+            // ネットワークの起動とパターン一覧の更新を待つ
+            sequence.thenIdle(20);
+            sequence.thenExecute(() -> {
+                try {
+                    Object registry = acoV5.getMethod("registry").invoke(null);
+                    var found = (Optional<?>) registry.getClass()
+                            .getMethod("findBatchTarget", Object.class, Object.class, Object.class)
+                            .invoke(registry, state.logic, state.details, null);
+                    helper.check(found.isPresent(),
+                            "ACO が特大パターンプロバイダーの一括搬入先を見つけられない");
+                    state.spi = found.get();
+                    helper.check("insaneae:processing_bulk".equals(call(state.spi, "id")),
+                            "別の一括搬入先が選ばれた: " + call(state.spi, "id"));
+
+                    // チェスト 27 枠 × 64 個 = 1728 個。1 回に鉄 2 個なので 864 回まで
+                    var limit = (BigInteger) call(state.spi, "limitExecutions",
+                            batchRequest(helper, state.logic, state.details, 10_000));
+                    helper.check(BigInteger.valueOf(864).equals(limit), "チェストに入る回数が 864 ではない: " + limit);
+
+                    Object request = batchRequest(helper, state.logic, state.details, 100);
+                    var prepared = (Optional<?>) call(state.spi, "prepare", request);
+                    helper.check(prepared.isPresent(), "100 回分の準備を断られた");
+                    var inputs = (java.util.Map<?, ?>) call(prepared.get(), "aggregateInputs");
+                    helper.check(BigInteger.valueOf(200).equals(inputs.get(AEItemKey.of(Items.IRON_INGOT))),
+                            "準備した材料が鉄 200 個ではない: " + inputs);
+
+                    Object receipt = call(state.spi, "commit", request, prepared.get());
+                    helper.check("DELIVERED".equals(String.valueOf(call(receipt, "state"))),
+                            "コミットが DELIVERED にならない: " + call(receipt, "state")
+                                    + " " + call(receipt, "diagnosticReason"));
+                    var chest = (net.minecraft.world.Container) helper.getBlockEntity(chestPos);
+                    helper.check(chest.countItem(Items.IRON_INGOT) == 200,
+                            "チェストに届いた鉄が 200 個ではない: " + chest.countItem(Items.IRON_INGOT));
+
+                    // 残送中は候補のまま、受けられる回数だけ 0 にする (PR #24 の設計)
+                    var sendList = ((jp.main.taikun.insaneae.mixin.crafting.PatternProviderLogicAccessor) state.logic)
+                            .insaneae$getSendList();
+                    sendList.add(new appeng.api.stacks.GenericStack(AEItemKey.of(Items.IRON_INGOT), 1));
+                    try {
+                        Object busy = batchRequest(helper, state.logic, state.details, 10);
+                        helper.check(Boolean.TRUE.equals(call(state.spi, "supports",
+                                        state.logic, state.details, state.logic)),
+                                "残送中に一括搬入先の候補から外れた");
+                        helper.check(BigInteger.ZERO.equals(call(state.spi, "limitExecutions", busy)),
+                                "残送中なのに受けられる回数が 0 ではない");
+                        helper.check(((Optional<?>) call(state.spi, "prepare", busy)).isEmpty(),
+                                "残送中なのに準備を受けた");
+                    } finally {
+                        sendList.clear();
+                    }
+                } catch (ReflectiveOperationException failure) {
+                    throw new GameTestAssertException("ACO v5 の一括搬入 API を呼べない: " + failure);
+                }
+            });
+            sequence.thenSucceed();
+        });
+    }
+
+    private static Object batchRequest(appeng.server.testworld.PlotTestHelper helper, Object provider,
+            IPatternDetails details, long offered) throws ReflectiveOperationException {
+        Class<?> type = Class.forName("com.syaru.ae2craftingoptimizer.v3.api.v5.AcoBatchRequest",
+                false, AcoPlots.class.getClassLoader());
+        return type.getConstructor(java.util.UUID.class, Object.class, Object.class, Object.class, Object.class,
+                        BigInteger.class)
+                .newInstance(java.util.UUID.randomUUID(), helper.getLevel(), provider, details, provider,
+                        BigInteger.valueOf(offered));
+    }
+
+    private static Object call(Object target, String name, Object... args) throws ReflectiveOperationException {
+        for (var method : target.getClass().getMethods()) {
+            if (method.getName().equals(name) && method.getParameterCount() == args.length) {
+                return method.invoke(target, args);
+            }
+        }
+        throw new NoSuchMethodException(target.getClass().getName() + "." + name);
     }
 }

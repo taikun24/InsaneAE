@@ -13,7 +13,7 @@ import jp.main.taikun.insaneae.provider.AcoProcessingBatch;
 import jp.main.taikun.insaneae.provider.AcoProcessingBatch.Payload;
 import org.slf4j.LoggerFactory;
 
-/** Registers an ACO v5 proxy without linking InsaneAE to any ACO classes. */
+/** ACO v5 の一括搬入先を Proxy で登録する。ACO の型を直接書かないのは、ACO 無しでもこのクラスを読めるようにするため。 */
 final class AcoV5BatchBridge implements InvocationHandler {
     private final Wire wire;
     private final Target target;
@@ -97,7 +97,7 @@ final class AcoV5BatchBridge implements InvocationHandler {
         if (data.receipt != null) {
             return data.receipt;
         }
-        // Construct both receipts before entering the provider. No reflection should follow the commit.
+        // 受領書は素材を渡す前に両方作っておく。渡したあとで反射が失敗すると、届いたのに取り消し扱いになる
         Object delivered = wire.receipt().newInstance(request.id(), digest, wire.delivered(), Map.of(), "");
         Object refused = wire.receipt().newInstance(request.id(), digest, wire.cancelled(), Map.of(),
                 "provider can no longer take the whole batch");

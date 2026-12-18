@@ -20,6 +20,8 @@
 - **超次元プロセッサと超次元回路を、他 Mod の機械でも作れるようにしました** (PR #25 / #26、@Takenokoshi さん)。
   AE2 Crystal Science の水晶収集機、Evolved Mekanism の合金化機、Mekanism: MoreMachine の打圧機に対応します。
   1.21.1 では ExtendedAE のクリスタル組み立て機と MoreMachine のプレス、1.20.1 では AdvancedAE の反応室も使えます。
+- **AE2 Crafting Optimizer 3.x (1.20.1) に対応しました** (PR #24、@syarukasu さん)。
+  CPU の正確な容量を ACO に伝え、特大パターンプロバイダーへの加工の材料を ACO がまとめて送り込めるようにしました。
 
 ### 変更
 
