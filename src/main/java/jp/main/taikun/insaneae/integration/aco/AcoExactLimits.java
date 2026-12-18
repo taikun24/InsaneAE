@@ -1,6 +1,7 @@
 package jp.main.taikun.insaneae.integration.aco;
 
 import java.lang.reflect.Method;
+import java.math.BigInteger;
 
 /**
  * ACOが実際に受け付けるBigIntegerの大きさを調べる。
@@ -43,6 +44,13 @@ public final class AcoExactLimits {
      * <p>設定は実行中に変えられるので毎回読む。キャッシュするのは反射の解決だけ。</p>
      */
     public static int gameplayMaximumBits() {
+        // ACO 3.x には旧版の設定クラスが無く、上限は公開API v5が返す。読めなければ既定値に戻る
+        if (AcoV5Bridge.isAvailable()) {
+            return AcoV5Bridge.maximumSupportedAmount()
+                    .map(BigInteger::bitLength)
+                    .filter(bits -> bits >= MINIMUM_BITS)
+                    .orElse(FALLBACK_MAXIMUM_BITS);
+        }
         Method getter = getter();
         if (getter == null) {
             return FALLBACK_MAXIMUM_BITS;

@@ -22,6 +22,8 @@
   1.21.1 では ExtendedAE のクリスタル組み立て機と MoreMachine のプレス、1.20.1 では AdvancedAE の反応室も使えます。
 - **AE2 Crafting Optimizer 3.x (1.20.1) に対応しました** (PR #24、@syarukasu さん)。
   CPU の正確な容量を ACO に伝え、特大パターンプロバイダーへの加工の材料を ACO がまとめて送り込めるようにしました。
+  超次元 ME セルと超強化クリエイティブセルの 922 京を超える在庫も、ACO が正しく数えるようにしました。
+  Quantum CPU に ACO のジョブを丸ごと任せる連携と、ME Infinity Cell のセルの在庫の連携は、3.x ではまだ動きません。
 
 ### 変更
 

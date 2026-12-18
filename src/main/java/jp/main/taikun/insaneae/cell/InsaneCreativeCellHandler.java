@@ -1,5 +1,6 @@
 package jp.main.taikun.insaneae.cell;
 
+import jp.main.taikun.insaneae.integration.aco.AcoExactCells;
 import appeng.api.storage.cells.ICellHandler;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
@@ -32,7 +33,7 @@ public final class InsaneCreativeCellHandler implements ICellHandler {
         }
         // 超強化セルはBigInteger在庫を名乗る別の中身を持つ
         return is.getItem() instanceof InsaneUltraCreativeCellItem ?
-                new InsaneUltraCreativeCellInventory(is)
+                AcoExactCells.ultraCreativeCell(is)
                 : new InsaneCreativeCellInventory(is);
     }
 }

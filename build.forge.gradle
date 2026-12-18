@@ -133,6 +133,27 @@ var downloadAco = tasks.register('downloadAco') {
 // files(...) にタスクを紐付けておかないと、jar がまだ無い状態で compileJava が走る。
 ext.acoApiJar = files(acoJarFile) { builtBy downloadAco }
 
+// ACO 3.x は旧版の連携境界を全部消し、在庫の窓口 (api.TrackedCell / api.InfinityCellView) を
+// 別のクラスで持つ。旧版の境界を使うコードと両方コンパイルするため、3.x の jar も並べる。
+// 3.x のクラスに触るのは versions/1.20.1-forge 側の integration/aco/v5 だけ (3.x は 1.20.1 にしか無い)。
+ext.aco_v5_version = project.findProperty('acoV5Version') ?: '3.0.2fix'
+ext.acoV5JarFile = rootProject.file("libs/aco-${aco_v5_version}-${minecraft_version}.jar")
+var downloadAcoV5 = tasks.register('downloadAcoV5') {
+    description = 'GitHub Releases から ACO 3.x の jar を取得する (compileOnly 用)'
+    outputs.file(acoV5JarFile)
+    onlyIf { !acoV5JarFile.exists() }
+    doLast {
+        acoV5JarFile.parentFile.mkdirs()
+        var url = "https://github.com/syarukasu/ae2-crafting-optimizer/releases/download/" +
+                "v${aco_v5_version}/aco${aco_v5_version}_${minecraft_version}.jar"
+        logger.lifecycle("ACO ${aco_v5_version} を取得: ${url}")
+        new java.net.URL(url).withInputStream { input ->
+            acoV5JarFile.withOutputStream { it << input }
+        }
+    }
+}
+ext.acoV5ApiJar = files(acoV5JarFile) { builtBy downloadAcoV5 }
+
 repositories {
     flatDir {
         // ローカル jar 用 (ACO の実機テストなど)。libs/ は gitignore 済み。
@@ -207,6 +228,7 @@ dependencies {
     // ここは deobf しない — ACO 自身の API はクラス名もメソッド名も難読化されないので、
     // コンパイルにはそのままで足りる。
     compileOnly acoApiJar
+    compileOnly acoV5ApiJar
     //
     // 実行時は<b>従来どおり任意依存</b>。dev に載せるのは -PwithAco=true のときだけで、
     // <b>配布 jar は SRG 名なので mod* 構成で名前を戻す必要がある</b> (そのまま run/mods に置くと dev では落ちる)。

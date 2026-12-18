@@ -52,6 +52,12 @@ back to AE2's normal calculation and execution path.
 The integration never makes ACO a hard dependency. Do make sure both mods are the builds for your
 NeoForge version.
 
+With ACO 3.x on 1.20.1, CPU capacity, bulk delivery into the Insane Pattern Provider, and the
+beyond-9.2-quintillion contents of the Hyperdimensional ME Storage Cell and the Ultra Creative ME Storage Cell
+are shared with ACO.
+Handing whole ACO jobs to the Quantum CPU, and the contents of ME Infinity Cell's cells, do not work
+with 3.x yet.
+
 ## What it adds
 
 - **Storage cells** — 1G to 8E cells for items, fluids, chemicals (needs Applied Mekanistics) and

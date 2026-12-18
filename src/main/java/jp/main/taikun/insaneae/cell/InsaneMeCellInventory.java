@@ -106,6 +106,17 @@ public class InsaneMeCellInventory implements StorageCell {
         return have != null ? have : BigInteger.ZERO;
     }
 
+    /**
+     * 保存データの表そのもの。空のセルではnull。
+     *
+     * <p>ACO 3.x は表の同一性で「同じ中身を別のドライブが二重に数えていないか」を見るので、写しではなく実物を返す。
+     * 書き換えには使わないこと。</p>
+     */
+    @Nullable
+    public Map<AEKey, BigInteger> liveAmounts() {
+        return entry != null ? entry.amounts() : null;
+    }
+
     /** 中身の写し。出し入れしながら回しても壊れない。 */
     public Map<AEKey, BigInteger> contents() {
         return entry != null ? new LinkedHashMap<>(entry.amounts()) : Map.of();

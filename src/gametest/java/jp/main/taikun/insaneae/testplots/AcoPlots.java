@@ -740,6 +740,80 @@ public final class AcoPlots {
         });
     }
 
+    /**
+     * ACO 3.x の在庫台帳が、超次元 ME セルと超強化クリエイティブセルの 922 京を超える量を正しく数えるか。
+     *
+     * <p>ACO 3.x は旧版の在庫の窓口を全部消し、{@code api.TrackedCell} と {@code api.InfinityCellView} を
+     * 両方実装したセルだけを正確に数える。どちらかが欠けると、エラーも出ずに 922 京で頭打ちになる。
+     * 台帳の超過分 ({@code LedgerTotals.beyondLong}) は ACO の内部なので、反射で読む。</p>
+     *
+     * <p>ACO 3.x が無ければ何も検査せず成功する。</p>
+     */
+    @TestPlot("insaneae_aco_v5_exact_cells")
+    public static void acoV5ExactCells(PlotBuilder plot) {
+        plot.creativeEnergyCell("0 -1 0");
+        plot.cable("0 0 0");
+        plot.blockEntity("1 0 0", AEBlocks.DRIVE, drive -> {
+            drive.getInternalInventory().addItems(new ItemStack(ModCells.INSANE_ME_CELL.get()));
+            drive.getInternalInventory().addItems(ultraCreativeCell(Items.DIAMOND));
+        });
+
+        plot.test(helper -> {
+            Class<?> trackedCell = optionalClass("com.syaru.ae2craftingoptimizer.api.TrackedCell");
+            if (optionalClass(AcoClassNames.ACO_V5_API) == null || trackedCell == null) {
+                helper.startSequence().thenSucceed();
+                return;
+            }
+            var iron = AEItemKey.of(Items.IRON_INGOT);
+            var diamond = AEItemKey.of(Items.DIAMOND);
+            var longMax = BigInteger.valueOf(Long.MAX_VALUE);
+            var sequence = helper.startSequence();
+            sequence.thenIdle(5);
+            sequence.thenExecute(() -> {
+                var storage = helper.getGrid(BlockPos.ZERO).getStorageService().getInventory();
+                var source = new MachineSource(() -> null);
+                for (int i = 0; i < 2; i++) {
+                    long inserted = storage.insert(iron, Long.MAX_VALUE, appeng.api.config.Actionable.MODULATE, source);
+                    helper.check(inserted == Long.MAX_VALUE, "超次元 ME セルに鉄を入れ切れない: " + inserted);
+                }
+            });
+            sequence.thenIdle(5);
+            sequence.thenExecute(() -> {
+                try {
+                    Object host = helper.getGrid(BlockPos.ZERO).getStorageService();
+                    Object ledger = call(host, "aco$ledger");
+                    call(ledger, "update", host, appeng.hooks.ticking.TickHandler.instance().getCurrentTick());
+                    var totalsGetter = ledger.getClass().getDeclaredMethod("totals");
+                    totalsGetter.setAccessible(true);
+                    Object totals = totalsGetter.invoke(ledger);
+                    var beyondLong = totals.getClass().getDeclaredMethod("beyondLong", appeng.api.stacks.AEKey.class);
+                    beyondLong.setAccessible(true);
+
+                    // 鉄は Long.MAX_VALUE を 2 回入れたので、922 京を超える分はちょうど Long.MAX_VALUE
+                    Object ironBeyond = beyondLong.invoke(totals, iron);
+                    helper.check(longMax.equals(ironBeyond),
+                            "ACO の台帳が超次元 ME セルの 922 京を超える分を数えていない: " + ironBeyond);
+
+                    // 上限を越える量を名乗ると、このセルを入れただけで ACO の計算がすべて失敗する
+                    var maximum = AcoBigIntegerLimitBridge.maximumSupportedAmount();
+                    helper.check(maximum.isPresent()
+                                    && InsaneUltraCreativeCellInventory.exactAmount().compareTo(maximum.get()) < 0,
+                            "超強化クリエイティブセルが名乗る量が ACO 3.x の上限を越えている (上限 "
+                                    + maximum.map(m -> m.bitLength() + " bit").orElse("不明") + ")");
+
+                    var diamondExpected = InsaneUltraCreativeCellInventory.exactAmount().subtract(longMax);
+                    Object diamondBeyond = beyondLong.invoke(totals, diamond);
+                    helper.check(diamondExpected.equals(diamondBeyond),
+                            "ACO の台帳が超強化クリエイティブセルの 922 京を超える分を数えていない: "
+                                    + (diamondBeyond == null ? null : ((BigInteger) diamondBeyond).bitLength() + " bit"));
+                } catch (ReflectiveOperationException failure) {
+                    throw new GameTestAssertException("ACO の在庫台帳を読めない: " + failure);
+                }
+            });
+            sequence.thenSucceed();
+        });
+    }
+
     private static Object batchRequest(appeng.server.testworld.PlotTestHelper helper, Object provider,
             IPatternDetails details, long offered) throws ReflectiveOperationException {
         Class<?> type = Class.forName("com.syaru.ae2craftingoptimizer.v3.api.v5.AcoBatchRequest",

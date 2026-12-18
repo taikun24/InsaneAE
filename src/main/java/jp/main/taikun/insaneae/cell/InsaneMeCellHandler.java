@@ -1,5 +1,6 @@
 package jp.main.taikun.insaneae.cell;
 
+import jp.main.taikun.insaneae.integration.aco.AcoExactCells;
 import appeng.api.storage.cells.ICellHandler;
 import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
@@ -30,6 +31,6 @@ public final class InsaneMeCellHandler implements ICellHandler {
         if (!isCell(is)) {
             return null;
         }
-        return new InsaneMeCellInventory(is, host);
+        return AcoExactCells.meCell(is, host);
     }
 }
