@@ -32,6 +32,10 @@ public final class AcoCalculationIntegration {
         if (!ModList.get().isLoaded(ACO_MOD_ID)) {
             return false;
         }
+        // ACO 3.x は公開API v5で厳密計算の所有を答える
+        if (AcoV5Bridge.isAvailable()) {
+            return AcoV5Bridge.ownsExactCalculation();
+        }
         Method method = findCalculationProfileMethod();
         if (method == null) {
             return false;

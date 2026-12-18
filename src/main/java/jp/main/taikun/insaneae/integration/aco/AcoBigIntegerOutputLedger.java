@@ -67,6 +67,10 @@ final class AcoBigIntegerOutputLedger implements PendingOutputLedger {
 
     /** ACO APIが無い、古い、または無効設定ならemptyを返す。 */
     static Optional<PendingOutputLedger> tryCreate() {
+        // ACO 3.x は公開API v5の成果物台帳を使う。v5が無ければ従来の台帳APIを探す
+        if (AcoV5Bridge.isAvailable()) {
+            return tryCreateV5();
+        }
         Binding api = binding().orElse(null);
         if (api == null) {
             return Optional.empty();
@@ -87,6 +91,34 @@ final class AcoBigIntegerOutputLedger implements PendingOutputLedger {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
             if (LogOnce.first("aco-ledger-create-failed")) {
                 LOGGER.warn("InsaneAE: could not create an ACO BigInteger ledger; using local ledger", failure);
+            }
+            return Optional.empty();
+        }
+    }
+
+    private static Optional<PendingOutputLedger> tryCreateV5() {
+        Optional<Object> ledger = AcoV5Bridge.createOutputLedgerRaw();
+        if (ledger.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            Class<?> type = Class.forName(AcoClassNames.ACO_V5_OUTPUT_LEDGER, false,
+                    AcoBigIntegerOutputLedger.class.getClassLoader());
+            Binding api = new Binding(
+                    null,
+                    null,
+                    type.getMethod("add", Object.class, BigInteger.class),
+                    type.getMethod("drain", Object.class, long.class),
+                    type.getMethod("snapshot"),
+                    type.getMethod("isEmpty"),
+                    type.getMethod("clear"));
+            if (LogOnce.first("aco-v5-ledger-enabled")) {
+                LOGGER.info("InsaneAE: ACO API v5 output ledger integration enabled");
+            }
+            return Optional.of(new AcoBigIntegerOutputLedger(ledger.get(), api));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException failure) {
+            if (LogOnce.first("aco-v5-ledger-create-failed")) {
+                LOGGER.warn("InsaneAE: could not bind the ACO API v5 output ledger; using local ledger", failure);
             }
             return Optional.empty();
         }

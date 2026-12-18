@@ -92,6 +92,11 @@ public class InsanePatternProviderLogic extends PatternProviderLogic implements 
         return ProcessingBulkPush.push(this, details, inputHolder, times);
     }
 
+    /** Publishes a Contract 3 batch through the same tick manager as ordinary pending sends. */
+    void alertBulkSend() {
+        gridNode.ifPresent((grid, node) -> grid.getTickManager().alertDevice(node));
+    }
+
     @Nullable
     BlockEntity hostBlockEntity() {
         return patternHost.getBlockEntity();

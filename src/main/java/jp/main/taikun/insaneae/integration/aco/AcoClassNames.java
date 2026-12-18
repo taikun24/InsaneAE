@@ -16,6 +16,16 @@ public final class AcoClassNames {
     public static final String BIG_CRAFTING_ENGINE_API =
             "com.syaru.ae2craftingoptimizer.api.big.BigCraftingEngineApi";
 
+    /** ACO 3.x の公開API v5の窓口。あればBigInteger連携はこちらを使う。 */
+    public static final String ACO_V5_API = "com.syaru.ae2craftingoptimizer.unified.AcoV5";
+
+    /** API v5の成果物台帳。{@code AcoV5.createOutputLedger()} が返す型。 */
+    public static final String ACO_V5_OUTPUT_LEDGER =
+            "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoOutputLedger";
+
+    public static final String ACO_V5_BATCH_TARGET =
+            "com.syaru.ae2craftingoptimizer.v3.api.v5.AcoBatchTargetSpi";
+
     private AcoClassNames() {
     }
 }

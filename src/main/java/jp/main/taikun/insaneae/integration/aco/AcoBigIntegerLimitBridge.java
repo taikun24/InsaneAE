@@ -85,6 +85,10 @@ public final class AcoBigIntegerLimitBridge {
     }
 
     private static Optional<BigInteger> resolveMaximumSupportedAmount() {
+        // ACO 3.x は公開API v5で上限を返す。v5が無ければ以下の従来経路で調べる
+        if (AcoV5Bridge.isAvailable()) {
+            return AcoV5Bridge.maximumSupportedAmount();
+        }
         ClassLoader loader = AcoBigIntegerLimitBridge.class.getClassLoader();
         Class<?> api;
         try {

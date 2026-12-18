@@ -86,6 +86,81 @@ final class ProcessingBulkPush {
         return total;
     }
 
+    @Nullable
+    static Map<AEKey, Long> contractInputs(IPatternDetails details) {
+        return details instanceof AEProcessingPattern ? perCraftFromPattern(details) : null;
+    }
+
+    static boolean contractSupports(InsanePatternProviderLogic logic, IPatternDetails details) {
+        return contractInputs(details) != null && targetsIfEligible(logic, details, true) != null;
+    }
+
+    static long contractCapacity(InsanePatternProviderLogic logic, IPatternDetails details,
+            Map<AEKey, Long> perCraft, long offered) {
+        List<Target> targets = targetsIfEligible(logic, details);
+        if (targets == null) {
+            return 0;
+        }
+        long best = 0;
+        for (Target target : targets) {
+            best = Math.max(best, acceptedCrafts(target.adapter(), perCraft, offered));
+            if (best == offered) {
+                break;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Contract 3 hands the whole batch to the provider. A capability can accept less than it
+     * simulated, including during a synchronous insertion callback. Publish the complete batch to
+     * AE2's persistent send list before calling the capability, so a short write cannot become a
+     * partial commit or cause ACO to refund items already delivered. All refusals precede publication.
+     */
+    static boolean commitContractBatch(InsanePatternProviderLogic logic, IPatternDetails details,
+            Map<AEKey, Long> perCraft, long offered) {
+        List<Target> targets = targetsIfEligible(logic, details);
+        if (targets == null) {
+            return false;
+        }
+        var accessor = (PatternProviderLogicAccessor) logic;
+        int index = accessor.insaneae$getRoundRobinIndex();
+        int start = Math.floorMod(index, targets.size());
+        for (int i = 0; i < targets.size(); i++) {
+            Target target = targets.get((start + i) % targets.size());
+            if (acceptedCrafts(target.adapter(), perCraft, offered) == offered) {
+                return publishContractBatch(logic, details, perCraft, offered, target.side(), index + i + 1);
+            }
+        }
+        return false;
+    }
+
+    private static boolean publishContractBatch(InsanePatternProviderLogic logic, IPatternDetails details,
+            Map<AEKey, Long> perCraft, long offered, Direction side, int nextIndex) {
+        var accessor = (PatternProviderLogicAccessor) logic;
+        List<GenericStack> inputs = new ArrayList<>(perCraft.size());
+        for (Map.Entry<AEKey, Long> input : perCraft.entrySet()) {
+            inputs.add(new GenericStack(input.getKey(), Math.multiplyExact(input.getValue(), offered)));
+        }
+        List<GenericStack> pending = accessor.insaneae$getSendList();
+        if (!pending.isEmpty()) {
+            return false;
+        }
+        accessor.insaneae$setSendDirection(side);
+        pending.addAll(inputs);
+        accessor.insaneae$onPushPatternSuccess(details);
+        accessor.insaneae$setRoundRobinIndex(nextIndex);
+        try {
+            accessor.insaneae$sendStacksOut();
+        } finally {
+            if (!pending.isEmpty()) {
+                logic.saveChanges();
+                logic.alertBulkSend();
+            }
+        }
+        return true;
+    }
+
     /**
      * 最大 {@code times} 回ぶんの材料を押し出し、押し出した回数を返す。
      *
@@ -177,6 +252,12 @@ final class ProcessingBulkPush {
      */
     @Nullable
     private static List<Target> targetsIfEligible(InsanePatternProviderLogic logic, IPatternDetails details) {
+        return targetsIfEligible(logic, details, false);
+    }
+
+    @Nullable
+    private static List<Target> targetsIfEligible(
+            InsanePatternProviderLogic logic, IPatternDetails details, boolean allowBusy) {
         if (!InsaneAEConfig.processingBulkPush()) {
             return null;
         }
@@ -185,7 +266,7 @@ final class ProcessingBulkPush {
         if (level == null || level.isClientSide()) {
             return null;
         }
-        if (!logic.isNodeActive() || !logic.hasPattern(details) || logic.isBusy()) {
+        if (!logic.isNodeActive() || !logic.hasPattern(details) || (!allowBusy && logic.isBusy())) {
             return null;
         }
         if (logic.isBlocking() || logic.getCraftingLockedReason() != LockCraftingMode.NONE) {
