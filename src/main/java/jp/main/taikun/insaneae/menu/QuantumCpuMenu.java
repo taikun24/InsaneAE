@@ -111,6 +111,7 @@ public class QuantumCpuMenu extends PatternProviderMenu {
         // 相手が使うのはこちらと同じインベントリなので、素直に足すと
         // 同じ中身のスロットが2セット並び、上下が連動する見た目になる
         // 既にUPGRADEスロットがあるならそちらに任せる
+        // 別のインベントリのスロットを足してくるModもあるが、それはaddSlotで除いてある
         if (host instanceof IUpgradeableObject upgradeable
                 && getSlots(SlotSemantics.UPGRADE).isEmpty()) {
             setupUpgrades(upgradeable.getUpgrades());
@@ -152,6 +153,43 @@ public class QuantumCpuMenu extends PatternProviderMenu {
             if (slot instanceof AppEngSlot appEngSlot) {
                 appEngSlot.setEmptyTooltip(() -> returnInvTooltip);
             }
+        }
+    }
+
+    /**
+     * Quantum CPUのUPGRADEスロットは、本体のカード枠だけにする。
+     *
+     * <p>ExtendedAE PlusはAppliedFluxが無いとき、{@code PatternProviderMenu} のコンストラクタの末尾で
+     * 自分専用の2枠のインベントリをUPGRADEスロットとして足し、以降の {@code setupUpgrades} を取り消す。
+     * そのままだとカード枠が8から2に減るうえ、その2枠に挿したカードは本体が読まないので動かない。
+     * 特大パターンプロバイダーは本体のカード枠を持たず、相手の枠がそのまま使えるので対象にしない。</p>
+     *
+     * <p>superのコンストラクタの中からも呼ばれるので、このクラスのフィールドは使えない。</p>
+     */
+    @Override
+    protected Slot addSlot(Slot slot, SlotSemantic semantic) {
+        if (semantic == SlotSemantics.UPGRADE
+                && getTarget() instanceof QuantumCpuBlockEntity quantumCpu
+                && slot instanceof AppEngSlot upgradeSlot
+                && upgradeSlot.getInventory() != quantumCpu.getUpgrades()) {
+            if (isServerSide()) {
+                reclaimCard(upgradeSlot, quantumCpu);
+            }
+            return slot;
+        }
+        return super.addSlot(slot, semantic);
+    }
+
+    /** 並べない枠にカードが残っていると画面から取り出せないので、本体へ移す。余りはプレイヤーに返す。 */
+    private void reclaimCard(AppEngSlot foreignSlot, QuantumCpuBlockEntity quantumCpu) {
+        ItemStack card = foreignSlot.getItem().copy();
+        if (card.isEmpty()) {
+            return;
+        }
+        foreignSlot.set(ItemStack.EMPTY);
+        ItemStack rest = quantumCpu.getUpgrades().addItems(card);
+        if (!rest.isEmpty()) {
+            getPlayerInventory().placeItemBackInInventory(rest);
         }
     }
 

@@ -9,6 +9,8 @@ import appeng.api.crafting.PatternDetailsHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.AEKeyType;
 import appeng.api.stacks.GenericStack;
+import appeng.api.upgrades.IUpgradeInventory;
+import appeng.api.upgrades.UpgradeInventories;
 import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.crafting.execution.ElapsedTimeTracker;
@@ -16,6 +18,9 @@ import appeng.crafting.execution.ExecutingCraftingJob;
 import appeng.crafting.inv.ListCraftingInventory;
 import appeng.items.storage.CreativeCellItem;
 import appeng.me.service.CraftingService;
+import appeng.menu.SlotSemantics;
+import appeng.menu.slot.AppEngSlot;
+import appeng.menu.slot.RestrictedInputSlot;
 import appeng.server.testplots.CraftingPatternHelper;
 import appeng.server.testplots.TestPlot;
 import appeng.server.testworld.PlotBuilder;
@@ -23,6 +28,7 @@ import appeng.server.testworld.PlotTestHelper;
 import appeng.server.testworld.TestCraftingJob;
 import jp.main.taikun.insaneae.integration.aco.AcoBigIntegerJobRegistry;
 import jp.main.taikun.insaneae.menu.PatternCompaction;
+import jp.main.taikun.insaneae.menu.QuantumCpuMenu;
 import jp.main.taikun.insaneae.provider.InsanePatternProviderBlockEntity;
 import jp.main.taikun.insaneae.quantum.CraftingJobView;
 import jp.main.taikun.insaneae.quantum.QuantumBulkCrafting;
@@ -36,6 +42,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -50,7 +57,10 @@ import java.util.Map;
 import java.util.Optional;
 //? if >=1.21 {
 import appeng.server.testplots.TestPlotClass;
-//?}
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+//?} else {
+/*import net.minecraftforge.common.util.FakePlayerFactory;
+*///?}
 
 /**
  * Quantum CPUの検証。対象は、まとめクラフト、内蔵CPU、タスク統合カード、完成待ち帳簿。
@@ -1233,5 +1243,62 @@ public final class QuantumCpuPlots {
             });
             sequence.thenSucceed();
         });
+    }
+
+    /** 他ModがPatternProviderMenuのコンストラクタで自分のカード枠を足すのを真似るメニュー。 */
+    private static final class MenuWithForeignCards extends QuantumCpuMenu {
+
+        private MenuWithForeignCards(Inventory playerInventory, QuantumCpuBlockEntity host,
+                IUpgradeInventory foreign) {
+            super(0, playerInventory, host);
+            for (int i = 0; i < foreign.size(); i++) {
+                addSlot(new RestrictedInputSlot(RestrictedInputSlot.PlacableItemType.UPGRADES, foreign, i),
+                        SlotSemantics.UPGRADE);
+            }
+        }
+    }
+
+    /**
+     * 他Modのカード枠が混ざっても、Quantum CPUのカード枠が本体の8枠のままであること。
+     *
+     * <p>ExtendedAE Plusは自分専用の2枠をUPGRADEスロットとして足してくる。そこに残っているカードは
+     * 本体へ移り、本体が一杯ならプレイヤーに戻ることも見る。</p>
+     */
+    @TestPlot("insaneae_quantum_cpu_foreign_upgrades")
+    public static void quantumCpuForeignUpgrades(PlotBuilder plot) {
+        plot.blockState("0 0 0", ModBlocks.QUANTUM_CPU.get().defaultBlockState());
+
+        plot.test(helper -> helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    var cpuPos = new BlockPos(0, 0, 0);
+                    var cpu = (QuantumCpuBlockEntity) helper.getBlockEntity(cpuPos);
+                    var card = ModUpgrades.QUANTUM_ACCELERATION_CARD.get();
+                    int max = QuantumCpuBlockEntity.MAX_ACCELERATION_CARDS;
+                    for (int i = 0; i < max - 1; i++) {
+                        cpu.getUpgrades().addItems(new ItemStack(card));
+                    }
+                    var foreign = UpgradeInventories.forMachine(ModBlocks.QUANTUM_CPU.get(), 2, () -> {
+                    });
+                    foreign.setItemDirect(0, new ItemStack(card));
+                    foreign.setItemDirect(1, new ItemStack(card));
+                    var player = FakePlayerFactory.getMinecraft(helper.getLevel());
+                    player.getInventory().clearContent();
+
+                    var menu = new MenuWithForeignCards(player.getInventory(), cpu, foreign);
+
+                    var slots = menu.getSlots(SlotSemantics.UPGRADE);
+                    helper.check(slots.size() == QuantumCpuBlockEntity.UPGRADE_SLOTS,
+                            "カード枠の数が合わない: " + slots.size(), cpuPos);
+                    helper.check(slots.stream().allMatch(slot -> slot instanceof AppEngSlot upgrade
+                            && upgrade.getInventory() == cpu.getUpgrades()), "本体以外のカード枠が並んでいる", cpuPos);
+                    helper.check(foreign.isEmpty(), "他Modの枠にカードが残っている", cpuPos);
+                    helper.check(cpu.getUpgrades().getInstalledUpgrades(card) == max,
+                            "他Modの枠のカードが本体に移っていない", cpuPos);
+                    helper.check(player.getInventory().countItem(card) == 1,
+                            "本体に入らないカードがプレイヤーに戻っていない", cpuPos);
+                    player.getInventory().clearContent();
+                })
+                .thenSucceed());
     }
 }
