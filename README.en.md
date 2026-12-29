@@ -30,6 +30,7 @@ Both builds are made from a single source tree with [Stonecutter](https://stonec
 | [AE2 MEGA Things](https://www.curseforge.com/minecraft/mc-mods/ae2-mega-things) (optional, fluid and chemical DISK drives) | 1.0.8 or later | 2.0.4 or later |
 | [AE2 Crafting Optimizer](https://github.com/syarukasu/ae2-crafting-optimizer) (optional, BigInteger accounting and exact planning) | 1.5.12 or later | 1.5.12 or later (**1.5.18+ recommended**) |
 | [Astral Mekanism & Energistics](https://www.curseforge.com/minecraft/mc-mods/astral-mekanism) (optional, batches auto-ejection into ME interfaces) | 1.8 or later | — |
+| Astral Singularity Processing (optional, compressed singularities in the Hyperdimensional ME Storage Cell) | 0.1.0 or later | — |
 
 AE2 requires [GuideME](https://github.com/AppliedEnergistics/GuideME) on both versions. InsaneAE's pages appear in AE2's in-game guide.
 
@@ -57,6 +58,14 @@ beyond-9.2-quintillion contents of the Hyperdimensional ME Storage Cell and the 
 are shared with ACO.
 Handing whole ACO jobs to the Quantum CPU, and the contents of ME Infinity Cell's cells, do not work
 with 3.x yet.
+
+### Astral Singularity Processing integration (optional, 1.20.1)
+
+Compressed singularities, each holding about 2.1 billion of one item, can be taken straight out of the
+Hyperdimensional ME Storage Cell. Terminals list both the plain item and its compressed singularity. The cell
+only stores the total of the plain item, so nothing is lost if the integration is removed.
+
+Other mods can use the same feature through the `cell_key_forms` IMC message (see `CellKeyForms`).
 
 ## What it adds
 

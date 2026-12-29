@@ -7,7 +7,9 @@ import com.syaru.ae2craftingoptimizer.api.TrackedCell;
 import com.syaru.ae2craftingoptimizer.runtime.TrackedCellState;
 import java.math.BigInteger;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import jp.main.taikun.insaneae.cell.CellKeyForms;
 import jp.main.taikun.insaneae.cell.InsaneMeCellInventory;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -29,17 +31,21 @@ final class AcoTrackedMeCellInventory extends InsaneMeCellInventory implements T
     @Override
     public void insertBig(AEKey what, BigInteger amount) {
         super.insertBig(what, amount);
-        // 台帳は変わった品目だけ数え直すので、出し入れのたびに知らせる
-        state.onMutation(what);
+        changed(what);
     }
 
     @Override
     public BigInteger extractBig(AEKey what, BigInteger amount) {
         BigInteger taken = super.extractBig(what, amount);
         if (taken.signum() > 0) {
-            state.onMutation(what);
+            changed(what);
         }
         return taken;
+    }
+
+    /** 台帳は変わった品目だけ数え直すので、出し入れのたびに、同じ中身を表すキーをすべて知らせる。 */
+    private void changed(AEKey what) {
+        CellKeyForms.of(what).all().keySet().forEach(state::onMutation);
     }
 
     @Override
@@ -71,6 +77,19 @@ final class AcoTrackedMeCellInventory extends InsaneMeCellInventory implements T
     @Override
     public Map<AEKey, BigInteger> aco$uncachedRows() {
         Map<AEKey, BigInteger> live = liveAmounts();
-        return live != null ? Collections.unmodifiableMap(live) : Map.of();
+        if (live == null) {
+            return Map.of();
+        }
+        if (CellKeyForms.isEmpty()) {
+            return Collections.unmodifiableMap(live);
+        }
+        Map<AEKey, BigInteger> rows = new LinkedHashMap<>();
+        live.forEach((base, amount) -> CellKeyForms.of(base).all().forEach((key, unit) -> {
+            BigInteger count = amount.divide(unit);
+            if (count.signum() > 0) {
+                rows.put(key, count);
+            }
+        }));
+        return rows;
     }
 }

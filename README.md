@@ -30,6 +30,7 @@ MEGA Cells が 256M で止めているところから、1G 以上の容量・ク
 | [AE2 MEGA Things](https://www.curseforge.com/minecraft/mc-mods/ae2-mega-things) (任意 / 液体・化学物質 DISK 用) | 1.0.8 以上 | 2.0.4 以上 |
 | [AE2 Crafting Optimizer](https://github.com/syarukasu/ae2-crafting-optimizer) (任意 / BigInteger量会計・厳密計算連携用) | 1.5.12 以上 | 1.5.12 以上 (**1.5.18 以上を推奨**) |
 | [Astral Mekanism & Energistics](https://www.curseforge.com/minecraft/mc-mods/astral-mekanism) (任意 / ME インターフェイスへの自動搬出をまとめる連携用) | 1.8 以上 | — |
+| Astral Singularity Processing (任意 / 超次元 ME セルでの圧縮シンギュラリティの出し入れ用) | 0.1.0 以上 | — |
 
 AE2 はどちらの版でも [GuideME](https://github.com/AppliedEnergistics/GuideME) を必須依存として要求します。InsaneAE の説明は AE2 のゲーム内ガイドに載っています。
 
@@ -51,6 +52,14 @@ Quantum CPU に ACO のジョブを丸ごと任せる連携と、ME Infinity Cel
 
 AE2 の内部 (`BasicCellInventory`、`CraftingCPUCluster`、ツールチップ描画など) に Mixin で踏み込んでいるため、
 AE2 のバージョン範囲は実際に検証した範囲 (1.20.1 は `[15.4.10,16)`、1.21.1 は `[19.2.15,20)`) に固定しています。
+
+### Astral Singularity Processing 連携 (任意、1.20.1)
+
+同じアイテム約 21 億個を 1 個にまとめる「圧縮シンギュラリティ」を、超次元 ME セルから直接取り出せます。
+端末には元のアイテムと圧縮シンギュラリティの両方が出ます。中身は元のアイテムの総数だけで保存するので、
+連携を外しても在庫は失われません。
+
+ほかの Mod からは、IMC の `cell_key_forms` で同じ機能を使えます (`CellKeyForms` を参照)。
 
 ## 追加されるもの
 

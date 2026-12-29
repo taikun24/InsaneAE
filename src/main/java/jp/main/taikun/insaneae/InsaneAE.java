@@ -2,6 +2,7 @@ package jp.main.taikun.insaneae;
 
 import appeng.api.storage.StorageCells;
 import com.mojang.logging.LogUtils;
+import jp.main.taikun.insaneae.cell.CellKeyForms;
 import jp.main.taikun.insaneae.cell.InsaneCreativeCellHandler;
 import jp.main.taikun.insaneae.cell.InsaneMeCellHandler;
 import jp.main.taikun.insaneae.cell.storage.CellCommands;
@@ -94,6 +95,7 @@ public class InsaneAE {
         ModMenus.register(bus);
         ModCreativeTabs.register(bus);
         TerminalBigAmountsPacket.register(bus);
+        CellKeyForms.init(bus);
 
         bus.addListener(this::commonSetup);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->

@@ -11,6 +11,7 @@ import appeng.api.storage.cells.ISaveProvider;
 import appeng.api.storage.cells.StorageCell;
 import java.math.BigInteger;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import jp.main.taikun.insaneae.cell.storage.CellContentStore;
@@ -28,6 +29,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>AE2のキーの在庫はlongなので、1種あたり {@code Long.MAX_VALUE} までしか見せない。
  * 同じキーを申告する別のセルとの合計が負に折り返さないよう、
  * 自分の申告で天井を越える分は足さない。</p>
+ *
+ * <p>ほかの Mod がまとめたアイテムの組 ({@link CellKeyForms}) は、元のキーの量だけを持つ。
+ * 一覧には組のすべての形で出し、どの形で出し入れしても元のキーの量が増減する。</p>
  *
  * <p>保存データに届かない場所、つまりクライアントでは読み取り専用になり、何も見せない。</p>
  */
@@ -52,10 +56,25 @@ public class InsaneMeCellInventory implements StorageCell {
         UUID id = InsaneMeCellData.id(stack);
         this.entry = store != null && id != null ? store.getBig(id) : null;
         if (entry != null) {
+            mergeForms(entry.amounts());
             // 要約を持たない前の版のセルにも、ドライブに挿した時点でツールチップを出す
             InsaneMeCellSummary summary = InsaneMeCellSummary.of(entry.amounts());
             total = summary.total();
             InsaneMeCellData.setSummary(stack, summary);
+        }
+    }
+
+    /** 組を登録する Mod を入れる前に、まとめた形のまま保存した分を元のキーに直す。 */
+    private void mergeForms(Map<AEKey, BigInteger> amounts) {
+        if (CellKeyForms.isEmpty()) {
+            return;
+        }
+        for (AEKey key : List.copyOf(amounts.keySet())) {
+            CellKeyForms.Form form = CellKeyForms.of(key);
+            if (!form.base().equals(key)) {
+                amounts.merge(form.base(), amounts.remove(key).multiply(form.unit()), BigInteger::add);
+                store.setDirty();
+            }
         }
     }
 
@@ -84,8 +103,10 @@ public class InsaneMeCellInventory implements StorageCell {
             entry = store.createBig(id, stack.getItem());
             InsaneMeCellData.setId(stack, id);
         }
-        entry.amounts().merge(what, amount, BigInteger::add);
-        total = total.add(amount);
+        CellKeyForms.Form form = CellKeyForms.of(what);
+        BigInteger added = amount.multiply(form.unit());
+        entry.amounts().merge(form.base(), added, BigInteger::add);
+        total = total.add(added);
         changed();
     }
 
@@ -102,8 +123,11 @@ public class InsaneMeCellInventory implements StorageCell {
     }
 
     public BigInteger amount(AEKey what) {
-        BigInteger have = entry != null ? entry.amounts().get(what) : null;
-        return have != null ? have : BigInteger.ZERO;
+        if (entry == null) {
+            return BigInteger.ZERO;
+        }
+        CellKeyForms.Form form = CellKeyForms.of(what);
+        return entry.amounts().getOrDefault(form.base(), BigInteger.ZERO).divide(form.unit());
     }
 
     /**
@@ -124,19 +148,20 @@ public class InsaneMeCellInventory implements StorageCell {
 
     /** longに収まらない量のまま取り出す。 */
     public BigInteger extractBig(AEKey what, BigInteger amount) {
-        BigInteger have = amount(what);
-        BigInteger take = have.min(amount);
+        BigInteger take = amount(what).min(amount);
         if (take.signum() <= 0) {
             return BigInteger.ZERO;
         }
         Map<AEKey, BigInteger> amounts = entry.amounts();
-        BigInteger left = have.subtract(take);
+        CellKeyForms.Form form = CellKeyForms.of(what);
+        BigInteger removed = take.multiply(form.unit());
+        BigInteger left = amounts.get(form.base()).subtract(removed);
         if (left.signum() == 0) {
-            amounts.remove(what);
+            amounts.remove(form.base());
         } else {
-            amounts.put(what, left);
+            amounts.put(form.base(), left);
         }
-        total = total.subtract(take);
+        total = total.subtract(removed);
         if (amounts.isEmpty()) {
             forget();
         }
@@ -185,22 +210,30 @@ public class InsaneMeCellInventory implements StorageCell {
             return;
         }
         for (Map.Entry<AEKey, BigInteger> content : entry.amounts().entrySet()) {
-            AEKey key = content.getKey();
-            long reported = content.getValue().min(LONG_MAX).longValue();
-            long headroom = Long.MAX_VALUE - Math.max(out.get(key), 0L);
-            long add = Math.min(reported, headroom);
-            if (add > 0) {
-                out.add(key, add);
+            if (CellKeyForms.isEmpty()) {
+                report(out, content.getKey(), content.getValue());
+                continue;
             }
-            if (TerminalBigAmounts.collecting() && content.getValue().compareTo(BigInteger.valueOf(add)) > 0) {
-                TerminalBigAmounts.hidden(key, content.getValue().subtract(BigInteger.valueOf(add)));
-            }
+            CellKeyForms.of(content.getKey()).all().forEach((key, unit) ->
+                    report(out, key, content.getValue().divide(unit)));
+        }
+    }
+
+    private static void report(KeyCounter out, AEKey key, BigInteger amount) {
+        long reported = amount.min(LONG_MAX).longValue();
+        long headroom = Long.MAX_VALUE - Math.max(out.get(key), 0L);
+        long add = Math.min(reported, headroom);
+        if (add > 0) {
+            out.add(key, add);
+        }
+        if (TerminalBigAmounts.collecting() && amount.compareTo(BigInteger.valueOf(add)) > 0) {
+            TerminalBigAmounts.hidden(key, amount.subtract(BigInteger.valueOf(add)));
         }
     }
 
     @Override
     public boolean isPreferredStorageFor(AEKey what, IActionSource source) {
-        return entry != null && entry.amounts().containsKey(what);
+        return entry != null && entry.amounts().containsKey(CellKeyForms.of(what).base());
     }
 
     @Override

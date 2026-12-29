@@ -23,5 +23,6 @@ public final class InsaneAETestPlots {
         TestPlots.addPlotClass(LongOverflowCraftPlots.class);
         TestPlots.addPlotClass(AddonPlots.class);
         TestPlots.addPlotClass(CellStoragePlots.class);
+        TestPlots.addPlotClass(CellKeyFormsPlots.class);
     }
 }
