@@ -18,8 +18,11 @@ import appeng.core.definitions.AEBlocks;
 import appeng.core.definitions.AEItems;
 import appeng.core.definitions.AEParts;
 import appeng.core.definitions.ItemDefinition;
+import appeng.me.service.PathingService;
+import appeng.parts.p2p.MEP2PTunnelPart;
 import appeng.parts.storagebus.StorageBusPart;
 import appeng.server.testplots.CraftingPatternHelper;
+import appeng.server.testplots.P2PPlotHelper;
 import appeng.server.testplots.TestPlot;
 import appeng.server.testworld.PlotBuilder;
 import appeng.server.testworld.PlotTestHelper;
@@ -44,6 +47,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
 import java.util.List;
+import java.util.function.ToIntFunction;
 //? if >=1.21 {
 import appeng.api.AECapabilities;
 import appeng.server.testplots.TestPlotClass;
@@ -715,6 +719,108 @@ public final class NetworkPlots {
 
             sequence.thenSucceed();
         });
+    }
+
+    /** 超次元ケーブルだけでコントローラとつないだとき、設定どおりの本数が実際に通ること。 */
+    @TestPlot("insaneae_hyper_channel_load")
+    public static void hyperChannelLoad(PlotBuilder plot) {
+        controllerAt(plot, 0);
+        plot.cable("[1,4] 0 0", ModParts.hyperCable(AEColor.TRANSPARENT));
+        channelLoad(plot);
+        plot.test(helper -> checkChannelLoad(helper, false, HyperNetwork::channelCapacity));
+    }
+
+    /** ME P2Pトンネルを挟んでも、両端の超次元ケーブルと同じ本数が通ること。 */
+    @TestPlot("insaneae_hyper_channel_p2p")
+    public static void hyperChannelP2P(PlotBuilder plot) {
+        controllerAt(plot, 0);
+        plot.cable("1 0 0", ModParts.hyperCable(AEColor.TRANSPARENT));
+        meTunnel(plot);
+        plot.cable("4 0 0", ModParts.hyperCable(AEColor.TRANSPARENT));
+        channelLoad(plot);
+        plot.test(helper -> checkChannelLoad(helper, true, HyperNetwork::channelCapacity));
+    }
+
+    /** 入力側のトンネルをコントローラに直接向けても、出力側の超次元ケーブルの本数が通ること。 */
+    @TestPlot("insaneae_hyper_channel_p2p_on_controller")
+    public static void hyperChannelP2POnController(PlotBuilder plot) {
+        controllerAt(plot, 1);
+        meTunnel(plot);
+        plot.cable("4 0 0", ModParts.hyperCable(AEColor.TRANSPARENT));
+        channelLoad(plot);
+        plot.test(helper -> checkChannelLoad(helper, true, HyperNetwork::channelCapacity));
+    }
+
+    /** トンネルの両端がAE2の高密度ケーブルなら、AE2本来の本数のままであること。 */
+    @TestPlot("insaneae_dense_channel_p2p")
+    public static void denseChannelP2P(PlotBuilder plot) {
+        controllerAt(plot, 0);
+        plot.denseCable("1 0 0");
+        meTunnel(plot);
+        plot.denseCable("4 0 0");
+        channelLoad(plot);
+        plot.test(helper -> checkChannelLoad(helper, true, mode -> 32 * mode.getCableCapacityFactor()));
+    }
+
+    private static final int LOAD_SIZE = 12;
+    private static final int LOAD_BUSES = LOAD_SIZE * LOAD_SIZE * 2;
+
+    /**
+     * 電源は上に置く。下に置くと、トンネルを通す側のグリッドの電源と隣り合ってつながる。
+     * x=0から並べるのは、1.21.1では配置がx=0から始まらないと反対の端の列が欠けるため。
+     */
+    private static void controllerAt(PlotBuilder plot, int x) {
+        plot.block(new BlockPos(x, 0, 0), AEBlocks.CONTROLLER);
+        plot.creativeEnergyCell("[0," + x + "] 1 0");
+    }
+
+    /** x=2が入力、x=3が出力のME P2Pトンネル。 */
+    private static void meTunnel(PlotBuilder plot) {
+        plot.creativeEnergyCell("3 -1 0");
+        plot.cable("[2,3] 0 0");
+        plot.part("2 0 0", Direction.WEST, AEParts.ME_P2P_TUNNEL);
+        plot.part("3 0 0", Direction.EAST, AEParts.ME_P2P_TUNNEL);
+    }
+
+    /** x=5から先に、x4設定の高密度ケーブル (128本) でも足りない数のストレージバスを並べる。 */
+    private static void channelLoad(PlotBuilder plot) {
+        String area = "[5," + (4 + LOAD_SIZE) + "] 0 [0," + (LOAD_SIZE - 1) + "]";
+        plot.cable(area, ModParts.hyperCable(AEColor.TRANSPARENT));
+        plot.part(area, Direction.UP, AEParts.STORAGE_BUS);
+        plot.part(area, Direction.DOWN, AEParts.STORAGE_BUS);
+    }
+
+    /** 上限の表示ではなく、実際にチャンネルを得た機器の数を、通常とx4の両方で数える。 */
+    private static void checkChannelLoad(PlotTestHelper helper, boolean tunnel,
+            ToIntFunction<ChannelMode> capacity) {
+        var loadPos = new BlockPos(5, 0, 0);
+        var sequence = helper.startSequence().thenIdle(10);
+        if (tunnel) {
+            sequence.thenExecute(() -> P2PPlotHelper.linkTunnels(helper.getGrid(new BlockPos(2, 0, 0)),
+                    MEP2PTunnelPart.class, helper.absolutePos(new BlockPos(2, 0, 0)),
+                    helper.absolutePos(new BlockPos(3, 0, 0))));
+            sequence.thenIdle(15);
+        }
+        for (ChannelMode mode : List.of(ChannelMode.DEFAULT, ChannelMode.X4)) {
+            sequence.thenExecute(() -> ((PathingService) helper.getGrid(loadPos).getPathingService())
+                    .setForcedChannelMode(mode));
+            sequence.thenIdle(25);
+            sequence.thenExecute(() -> {
+                var buses = helper.getGrid(loadPos).getMachines(StorageBusPart.class);
+                int active = 0;
+                for (StorageBusPart bus : buses) {
+                    if (bus.isActive()) {
+                        active++;
+                    }
+                }
+                helper.check(buses.size() == LOAD_BUSES,
+                        "機器が " + LOAD_BUSES + " 台そろっていない: " + buses.size(), loadPos);
+                int expected = Math.min(LOAD_BUSES, capacity.applyAsInt(mode));
+                helper.check(active == expected,
+                        mode + " で動いている機器が " + expected + " 台ではない: " + active, loadPos);
+            });
+        }
+        sequence.thenSucceed();
     }
 
     /** その位置のノードのチャンネル上限。 */

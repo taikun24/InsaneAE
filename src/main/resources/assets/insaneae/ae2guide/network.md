@@ -54,6 +54,10 @@ item_ids:
 A thin cable that carries 128 channels (the `hyperChannels` config). Bus parts can be attached to it like a
 smart cable. It comes in all 16 colors and fluix.
 
+The AE2 channel mode multiplies the capacity (512 channels in x4 mode). An ME P2P tunnel with this cable on
+either end carries as many channels as the cable. An AE2 dense cable anywhere on the path still limits it
+to 32 (128 in x4 mode).
+
 <RecipeFor id="fluix_hyper_cable" />
 
 ## Compressed ME Dense Smart Cable

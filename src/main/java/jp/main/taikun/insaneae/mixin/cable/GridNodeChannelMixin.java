@@ -3,6 +3,7 @@ package jp.main.taikun.insaneae.mixin.cable;
 import appeng.api.networking.pathing.ChannelMode;
 import appeng.me.Grid;
 import appeng.me.GridNode;
+import appeng.parts.p2p.MEP2PTunnelPart;
 import jp.main.taikun.insaneae.network.HyperCablePart;
 import jp.main.taikun.insaneae.network.HyperNetwork;
 import jp.main.taikun.insaneae.network.InsaneCablePart;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 超次元ケーブルのチャンネル上限を32から引き上げる。
+ * 超次元ケーブルと、それにつながるME P2Pトンネルのチャンネル上限を32から引き上げる。
  *
  * <p>AE2 19.2でチャンネルの本数を決めているのは {@code GridNode#getMaxChannels()}
  * ただ1箇所で、経路計算も部分木の上限もこの値の {@code min} を取っていくだけ。
@@ -23,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * <h2>対象を狭く保つ</h2>
  * <p>{@code getMaxChannels()} は経路計算のたびに全ノードで呼ばれるので、
  * 最初の {@code instanceof} で落ちる形にしてある。グリッドを引く処理まで進むのは
- * 超次元ケーブルのノードだけ。</p>
+ * 超次元ケーブルとME P2Pトンネルのノードだけ。</p>
  *
  * <p>条件はそれだけで、ネットワークに何が在るかは見ない。超次元ケーブルは
  * 置いた時点で常にこの本数を運ぶ。コントローラのノードはチャンネルを運ばないので、
@@ -49,6 +50,13 @@ public abstract class GridNodeChannelMixin {
         if (getOwner() instanceof InsaneCablePart) {
             // 無制限のケーブル。経路計算は上限をminで削っていくだけなので、ここをMAXにすれば全部追従する
             cir.setReturnValue(Integer.MAX_VALUE);
+            return;
+        }
+        if (getOwner() instanceof MEP2PTunnelPart tunnel) {
+            int capacity = HyperNetwork.tunnelCapacity(tunnel, (GridNode) (Object) this);
+            if (capacity > 0) {
+                cir.setReturnValue(capacity);
+            }
             return;
         }
         if (!(getOwner() instanceof HyperCablePart)) {
