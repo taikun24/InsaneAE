@@ -1,0 +1,112 @@
+{
+  "$schema": "../schema.json",
+  "$comment": "Quantum CPU の画面。StyleManager が ae2 名前空間固定で読むので assets/ae2 に置いている。ENCODED_PATTERN の座標は QuantumCpuScreen の定数と揃えること。内蔵クラフト CPU のユニット枠 (INSANEAE_CRAFTING_UNIT / INSANEAE_ACCELERATOR_UNIT) はパターン枠と同じ場所へ QuantumCpuScreen が並べ直すので、ここの座標は使われない (スタイルに区分が無いと AE2 が落ちるので置いてあるだけ)。AE2 19.x のボタンは背景が 18x20 (15.x は 16x16) なので、1.20.1 とは縦の位置が違う。ボタンの行 (top=148、高さ 20) が、返却インベントリ STORAGE (top=130 の 18px 1 行) とプレイヤーインベントリ (bottom=84 なので top=170 から) に被らないようにしてある。高さは 254 まで (1080p のウィンドウ表示で GUI の縦がちょうど 254 になる)。",
+  "includes": [
+    "../common/common.json",
+    "../common/player_inventory.json"
+  ],
+  "generatedBackground": {
+    "width": 176,
+    "height": 254
+  },
+  "slots": {
+    "ENCODED_PATTERN": {
+      "$comment": "9x6 の 1 ページぶんだけ表示する。実際の配置は QuantumCpuScreen が上書きする。",
+      "left": 8,
+      "top": 20,
+      "grid": "BREAK_AFTER_9COLS"
+    },
+    "STORAGE": {
+      "left": 8,
+      "top": 130,
+      "grid": "HORIZONTAL"
+    },
+    "INSANEAE_CRAFTING_UNIT": {
+      "$comment": "内蔵クラフト CPU のクラフトストレージ枠。配置は QuantumCpuScreen が上書きする。",
+      "left": 8,
+      "top": 32,
+      "grid": "BREAK_AFTER_9COLS"
+    },
+    "INSANEAE_ACCELERATOR_UNIT": {
+      "$comment": "内蔵クラフト CPU の協調処理ユニット枠。配置は QuantumCpuScreen が上書きする。",
+      "left": 8,
+      "top": 84,
+      "grid": "BREAK_AFTER_9COLS"
+    }
+  },
+  "text": {
+    "dialog_title": {
+      "text": {
+        "translate": "block.insaneae.quantum_cpu"
+      },
+      "position": {
+        "left": 8,
+        "top": 6
+      }
+    },
+    "storageUnitsLabel": {
+      "$comment": "クラフトユニット枠を開いている間だけ出る (QuantumCpuScreen が出し入れする)。",
+      "text": {
+        "translate": "gui.insaneae.quantum_cpu.crafting_storage_label"
+      },
+      "color": "DEFAULT_TEXT_COLOR",
+      "position": {
+        "left": 8,
+        "top": 22
+      }
+    },
+    "acceleratorUnitsLabel": {
+      "text": {
+        "translate": "gui.insaneae.quantum_cpu.co_processor_label"
+      },
+      "color": "DEFAULT_TEXT_COLOR",
+      "position": {
+        "left": 8,
+        "top": 74
+      }
+    },
+    "page": {
+      "$comment": "中身は QuantumCpuScreen が毎フレーム差し替える。ページ送りボタンと同じ行。",
+      "text": {
+        "text": "1/30"
+      },
+      "color": "MUTED_TEXT_COLOR",
+      "align": "CENTER",
+      "position": {
+        "left": 137,
+        "top": 154
+      }
+    }
+  },
+  "widgets": {
+    "openPriority": {
+      "left": 152,
+      "top": -1,
+      "width": 20,
+      "height": 20
+    },
+    "lockReason": {
+      "$comment": "クラフトロック中だけ出る。同じ行のタイトルは QuantumCpuScreen が隠す。",
+      "left": 5,
+      "top": 2
+    },
+    "unitsToggle": {
+      "$comment": "クラフトユニット枠の開閉。ページ送りと同じ行の左端。",
+      "left": 8,
+      "top": 148
+    },
+    "compactPatterns": {
+      "$comment": "全ページのパターンを前に詰める。ページ送りの左隣。",
+      "left": 86,
+      "top": 148
+    },
+    "prevPage": {
+      "left": 104,
+      "top": 148
+    },
+    "nextPage": {
+      "left": 154,
+      "top": 148
+    }
+  }
+}

@@ -42,7 +42,7 @@ import java.util.function.Supplier;
  * 常設せずボタンで出す。出している間はパターン枠と入れ替わる — 常設すると画面が
  * そのぶん縦に伸びて、返却インベントリやページ送りが下へ押し出されるため。</p>
  *
- * <p>レイアウトは {@code assets/ae2/screens/insaneae/quantum_cpu.json}
+ * <p>レイアウトは {@code assets/ae2/screens/insaneae/quantum_cpu.json}。AE2の部品の寸法が違うので版ごとにある。
  * {@code StyleManager}がae2名前空間固定で読むので、そちらに置いてある。
  * 下の座標定数はJSONの {@code ENCODED_PATTERN} と揃えること。</p>
  */
@@ -54,9 +54,14 @@ public class QuantumCpuScreen<C extends QuantumCpuMenu> extends PatternProviderS
     private static final int PER_PAGE = QuantumCpuBlockEntity.PATTERN_SLOTS_PER_PAGE;
     private static final int PAGES = QuantumCpuBlockEntity.PATTERN_PAGES;
 
-    /** パターン枠の左上と間隔。quantum_cpu.jsonのENCODED_PATTERNと同じ値。 */
+    /** パターン枠の左上と間隔。各版のquantum_cpu.jsonのENCODED_PATTERNと同じ値。 */
     private static final int GRID_LEFT = 8;
-    private static final int GRID_TOP = 22;
+    //? if >=1.21 {
+    // AE2 19.xのボタンは背景が18x20で、ボタンの行に1.20.1より高さが要る。そのぶん上に詰めてある
+    private static final int GRID_TOP = 20;
+    //?} else {
+    /*private static final int GRID_TOP = 22;
+    *///?}
     private static final int SLOT_SIZE = 18;
 
     /** クラフトユニット枠の1行の数。 */
@@ -105,13 +110,15 @@ public class QuantumCpuScreen<C extends QuantumCpuMenu> extends PatternProviderS
         // クラフトユニット枠の開閉。CPUを持たない特大パターンプロバイダーでは
         // ユニット枠のスロットが1つも無いので、ボタンも出さない
         //? if >=1.21 {
-        unitsToggle = new IconTextButton(() -> showingUnits ? Icon.BACK : Icon.S_MACHINE,
+        unitsToggle = new IconTextButton(() -> showingUnits ? Icon.BACK : Icon.CRAFT_HAMMER,
         //?} else {
         /*unitsToggle = new IconTextButton(() -> showingUnits ? Icon.ARROW_LEFT : Icon.CRAFT_HAMMER,
         *///?}
                 Component.empty(), btn -> toggleUnits());
         widgets.add("unitsToggle", unitsToggle);
         unitsToggle.visible = hasUnitSlots();
+        // AE2の「インベントリ」の見出しは開閉ボタンと同じ場所に出て、ボタンに隠れる
+        setTextHidden("player_inventory_title", hasUnitSlots());
         // タイトルはスタイルJSONのdialog_titleがそのまま出る。画面ごとのtranslateキーになる
     }
 
